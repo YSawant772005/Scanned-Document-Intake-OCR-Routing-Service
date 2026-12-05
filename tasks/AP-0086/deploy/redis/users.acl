@@ -1,3 +1,3 @@
 user default on >app_redis_pass ~* &* +@all
 user app_user on >app_redis_pass ~* &* +@all
-user gpu_worker on >gpu_redis_pass ~q.gpu_ocr* ~q.persist* ~_kombu* ~unacked* ~celery* &* +@read +@write +@list +@set +@hash +@sortedset +@scripting +@connection +@pubsub -@admin -@dangerous -@server
+user gpu_worker on >gpu_redis_pass ~q.gpu_ocr* ~q.persist* ~_kombu* ~unacked* ~celery* ~*celery.pidbox* &* +@read +@write +@list +@set +@hash +@sortedset +@scripting +@transaction +@keyspace +@connection +@pubsub -@admin -@dangerous

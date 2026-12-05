@@ -1,0 +1,285 @@
+{
+  "dataset_dir": "sample_data",
+  "ocr_provider": "rapidocr",
+  "ocr_use_gpu": false,
+  "total_pages": 16,
+  "routing_accuracy": 1.0,
+  "overall_cer": 0.0097,
+  "overall_wer": 0.1088,
+  "latency_ms": {
+    "p50": 8050.64,
+    "p95": 11561.58,
+    "mean": 6159.7,
+    "max": 14473.73
+  },
+  "memory": {
+    "tracemalloc_peak_mb": 187.85,
+    "process_peak_rss_mb": 392.36
+  },
+  "execution_devices_observed": {
+    "cpu": 13,
+    "none": 3
+  },
+  "routing_confusion_matrix": {
+    "DIGITAL": {
+      "DIGITAL": 3
+    },
+    "SCANNED": {
+      "SCANNED": 5
+    },
+    "BLANK": {
+      "BLANK": 3
+    },
+    "UNCERTAIN": {
+      "UNCERTAIN": 5
+    }
+  },
+  "per_archetype": {
+    "blank": {
+      "pages": 3,
+      "routing_accuracy": 1.0,
+      "cer": 0.0,
+      "wer": 0.0
+    },
+    "digital": {
+      "pages": 3,
+      "routing_accuracy": 1.0,
+      "cer": 0.0,
+      "wer": 0.0
+    },
+    "scanned_clean": {
+      "pages": 3,
+      "routing_accuracy": 1.0,
+      "cer": 0.0196,
+      "wer": 0.2326
+    },
+    "scanned_noisy_skewed": {
+      "pages": 2,
+      "routing_accuracy": 1.0,
+      "cer": 0.0043,
+      "wer": 0.0323
+    },
+    "uncertain_mixed": {
+      "pages": 3,
+      "routing_accuracy": 1.0,
+      "cer": 0.0121,
+      "wer": 0.15
+    },
+    "uncertain_mojibake": {
+      "pages": 2,
+      "routing_accuracy": 1.0,
+      "cer": 0.0173,
+      "wer": 0.2143
+    }
+  },
+  "pages": [
+    {
+      "pdf_path": "01_digital_invoice.pdf",
+      "page_number": 1,
+      "archetype": "digital",
+      "expected_classification": "DIGITAL",
+      "predicted_classification": "DIGITAL",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": false,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 25.88
+    },
+    {
+      "pdf_path": "01_digital_invoice.pdf",
+      "page_number": 2,
+      "archetype": "digital",
+      "expected_classification": "DIGITAL",
+      "predicted_classification": "DIGITAL",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": false,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 21.87
+    },
+    {
+      "pdf_path": "02_scanned_clean.pdf",
+      "page_number": 1,
+      "archetype": "scanned_clean",
+      "expected_classification": "SCANNED",
+      "predicted_classification": "SCANNED",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0136,
+      "wer": 0.1875,
+      "latency_ms": 14473.73
+    },
+    {
+      "pdf_path": "02_scanned_clean.pdf",
+      "page_number": 2,
+      "archetype": "scanned_clean",
+      "expected_classification": "SCANNED",
+      "predicted_classification": "SCANNED",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0149,
+      "wer": 0.1765,
+      "latency_ms": 8056.29
+    },
+    {
+      "pdf_path": "03_scanned_noisy_skewed.pdf",
+      "page_number": 1,
+      "archetype": "scanned_noisy_skewed",
+      "expected_classification": "SCANNED",
+      "predicted_classification": "SCANNED",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.009,
+      "wer": 0.0667,
+      "latency_ms": 10485.91
+    },
+    {
+      "pdf_path": "03_scanned_noisy_skewed.pdf",
+      "page_number": 2,
+      "archetype": "scanned_noisy_skewed",
+      "expected_classification": "SCANNED",
+      "predicted_classification": "SCANNED",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 10540.84
+    },
+    {
+      "pdf_path": "04_blank_pages.pdf",
+      "page_number": 1,
+      "archetype": "blank",
+      "expected_classification": "BLANK",
+      "predicted_classification": "BLANK",
+      "routing_correct": true,
+      "execution_device": "none",
+      "preprocessed": false,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 9.22
+    },
+    {
+      "pdf_path": "04_blank_pages.pdf",
+      "page_number": 2,
+      "archetype": "blank",
+      "expected_classification": "BLANK",
+      "predicted_classification": "BLANK",
+      "routing_correct": true,
+      "execution_device": "none",
+      "preprocessed": false,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 9.22
+    },
+    {
+      "pdf_path": "05_uncertain_mixed.pdf",
+      "page_number": 1,
+      "archetype": "uncertain_mixed",
+      "expected_classification": "UNCERTAIN",
+      "predicted_classification": "UNCERTAIN",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0123,
+      "wer": 0.1364,
+      "latency_ms": 8492.1
+    },
+    {
+      "pdf_path": "05_uncertain_mixed.pdf",
+      "page_number": 2,
+      "archetype": "uncertain_mixed",
+      "expected_classification": "UNCERTAIN",
+      "predicted_classification": "UNCERTAIN",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0118,
+      "wer": 0.15,
+      "latency_ms": 7756.67
+    },
+    {
+      "pdf_path": "06_uncertain_mojibake.pdf",
+      "page_number": 1,
+      "archetype": "uncertain_mojibake",
+      "expected_classification": "UNCERTAIN",
+      "predicted_classification": "UNCERTAIN",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0179,
+      "wer": 0.2143,
+      "latency_ms": 8044.98
+    },
+    {
+      "pdf_path": "06_uncertain_mojibake.pdf",
+      "page_number": 2,
+      "archetype": "uncertain_mojibake",
+      "expected_classification": "UNCERTAIN",
+      "predicted_classification": "UNCERTAIN",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0168,
+      "wer": 0.2143,
+      "latency_ms": 9266.33
+    },
+    {
+      "pdf_path": "07_mixed_packet.pdf",
+      "page_number": 1,
+      "archetype": "digital",
+      "expected_classification": "DIGITAL",
+      "predicted_classification": "DIGITAL",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": false,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 153.2
+    },
+    {
+      "pdf_path": "07_mixed_packet.pdf",
+      "page_number": 2,
+      "archetype": "scanned_clean",
+      "expected_classification": "SCANNED",
+      "predicted_classification": "SCANNED",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.039,
+      "wer": 0.4,
+      "latency_ms": 10486.08
+    },
+    {
+      "pdf_path": "07_mixed_packet.pdf",
+      "page_number": 3,
+      "archetype": "blank",
+      "expected_classification": "BLANK",
+      "predicted_classification": "BLANK",
+      "routing_correct": true,
+      "execution_device": "none",
+      "preprocessed": false,
+      "cer": 0.0,
+      "wer": 0.0,
+      "latency_ms": 142.03
+    },
+    {
+      "pdf_path": "07_mixed_packet.pdf",
+      "page_number": 4,
+      "archetype": "uncertain_mixed",
+      "expected_classification": "UNCERTAIN",
+      "predicted_classification": "UNCERTAIN",
+      "routing_correct": true,
+      "execution_device": "cpu",
+      "preprocessed": true,
+      "cer": 0.0121,
+      "wer": 0.1667,
+      "latency_ms": 10590.87
+    }
+  ]
+}
