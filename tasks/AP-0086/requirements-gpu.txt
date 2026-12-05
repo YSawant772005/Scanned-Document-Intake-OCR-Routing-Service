@@ -1,5 +1,6 @@
 # Remote GPU worker dependencies (Mode B - Zero DB & Zero S3 credentials)
 celery==5.4.0
+kombu==5.4.2
 redis==5.2.1
 pydantic==2.10.4
 pydantic-settings==2.7.1

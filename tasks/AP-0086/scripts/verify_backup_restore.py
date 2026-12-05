@@ -47,10 +47,29 @@ def _run_cmd(
     return proc
 
 
-def _resolve_backend(mode: str) -> str:
+def _is_compose_service_running(compose_service: str) -> bool:
+    if not shutil.which("docker"):
+        return False
+    proc = _run_cmd(
+        ["docker", "compose", "ps", "--status", "running", "--services"],
+        check=False,
+    )
+    if proc.returncode != 0:
+        return False
+    running = {
+        line.strip()
+        for line in proc.stdout.decode("utf-8", errors="replace").splitlines()
+        if line.strip()
+    }
+    return compose_service in running
+
+
+def _resolve_backend(mode: str, *, host: str, compose_service: str) -> str:
     if mode == "never":
         return "local"
     if mode == "always":
+        return "docker"
+    if host in ("127.0.0.1", "localhost") and _is_compose_service_running(compose_service):
         return "docker"
     if shutil.which("pg_dump") and shutil.which("psql"):
         return "local"
@@ -225,7 +244,9 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    backend = _resolve_backend(args.use_docker)
+    backend = _resolve_backend(
+        args.use_docker, host=args.host, compose_service=args.compose_service
+    )
     temp_db = f"{args.db}_restore_verify_{int(time.time())}"
     source_url = f"postgresql+psycopg://{args.user}:{args.password}@{args.host}:{args.port}/{args.db}"
     temp_url = f"postgresql+psycopg://{args.user}:{args.password}@{args.host}:{args.port}/{temp_db}"

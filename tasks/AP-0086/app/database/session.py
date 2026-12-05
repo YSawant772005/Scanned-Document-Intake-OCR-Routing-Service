@@ -21,7 +21,11 @@ def get_async_engine() -> AsyncEngine:
     settings = get_settings()
     return create_async_engine(
         settings.DATABASE_URL,
-        connect_args={"statement_cache_size": 0},
+        connect_args={
+            "statement_cache_size": 0,
+            "prepared_statement_cache_size": 0,
+            "prepared_statement_name_func": lambda: "",
+        },
         pool_pre_ping=True,
         pool_size=settings.DB_POOL_SIZE,
         max_overflow=settings.DB_MAX_OVERFLOW,

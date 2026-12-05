@@ -25,5 +25,6 @@ sample_data/*.pdf
 sample_data/manifest.json
 sample_outputs/*
 !sample_outputs/.gitkeep
+!sample_outputs/accuracy_report.json
 tmp/
 *.log
