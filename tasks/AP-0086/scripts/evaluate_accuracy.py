@@ -5,6 +5,7 @@ import json
 import math
 import os
 import pathlib
+import struct
 import sys
 import time
 import tracemalloc
@@ -169,12 +170,19 @@ def evaluate_dataset(
                         exec_device = ocr_out.execution_device
                         if predicted_cls == "UNCERTAIN":
                             emb_text, emb_segs, _dur = extract_digital_page(doc, page_num)
+                            img_size = (
+                                struct.unpack(">II", proc_png[16:24])
+                                if len(proc_png) >= 24 and proc_png[:8] == b"\x89PNG\r\n\x1a\n"
+                                else None
+                            )
                             merged = merge_uncertain_page_text(
                                 embedded_text=emb_text,
                                 embedded_segments=emb_segs,
                                 ocr_text=ocr_out.text,
                                 ocr_segments=ocr_out.segments,
                                 ocr_confidence=ocr_out.confidence_score,
+                                embedded_page_size=(sig.width_pt, sig.height_pt),
+                                ocr_image_size=img_size,
                             )
                             extracted_text = merged.extracted_text
                         else:

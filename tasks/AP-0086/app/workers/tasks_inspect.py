@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import struct
 import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -181,6 +182,10 @@ def inspect_document(self: Any, job_id: str) -> dict[str, Any]:
                             settings.DEFAULT_OCR_DPI,
                             settings.MAX_RENDER_PIXELS,
                         )
+                        if len(png_bytes) >= 24 and png_bytes[:8] == b"\x89PNG\r\n\x1a\n":
+                            img_w, img_h = struct.unpack(">II", png_bytes[16:24])
+                            metadata["page_size_pt"] = [p.width_pt, p.height_pt]
+                            metadata["image_size_px"] = [img_w, img_h]
                         image_key = f"pages/{job_uuid}/{p.page_number}.png"
                         storage.upload_bytes(image_key, png_bytes, content_type="image/png")
                         metadata["image_sha256"] = image_sha256

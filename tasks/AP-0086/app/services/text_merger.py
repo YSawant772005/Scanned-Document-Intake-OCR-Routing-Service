@@ -24,12 +24,18 @@ def _is_broken_text(text: str) -> bool:
     )
 
 
-def _normalize_bbox(bbox: object) -> tuple[float, float, float, float] | None:
+def _normalize_bbox(
+    bbox: object,
+    page_size: tuple[float, float] | None = None,
+) -> tuple[float, float, float, float] | None:
     if not isinstance(bbox, list | tuple) or len(bbox) != 4:
         return None
     x0, y0, x1, y1 = float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3])
     if x1 <= x0 or y1 <= y0:
         return None
+    if page_size is not None and page_size[0] > 0.0 and page_size[1] > 0.0:
+        w, h = float(page_size[0]), float(page_size[1])
+        return (x0 / w, y0 / h, x1 / w, y1 / h)
     return (x0, y0, x1, y1)
 
 
@@ -64,10 +70,27 @@ def merge_uncertain_page_text(
     ocr_text: str,
     ocr_segments: list[dict],
     ocr_confidence: float | None,
+    embedded_page_size: tuple[float, float] | None = None,
+    ocr_image_size: tuple[int | float, int | float] | None = None,
 ) -> MergedPageResult:
     overlap_flags: list[dict] = []
     ocr_overlaps_valid_embedded: set[int] = set()
     broken_embedded_present = _is_broken_text(embedded_text)
+
+    use_normalized_coords = (
+        embedded_page_size is not None
+        and ocr_image_size is not None
+        and embedded_page_size[0] > 0.0
+        and embedded_page_size[1] > 0.0
+        and ocr_image_size[0] > 0
+        and ocr_image_size[1] > 0
+    )
+    emb_scale = embedded_page_size if use_normalized_coords else None
+    ocr_scale = (
+        (float(ocr_image_size[0]), float(ocr_image_size[1]))  # type: ignore[index]
+        if use_normalized_coords
+        else None
+    )
 
     embedded_broken_flags = [
         _is_broken_text(str(seg.get("text", ""))) for seg in embedded_segments
@@ -76,11 +99,11 @@ def merge_uncertain_page_text(
         broken_embedded_present = True
 
     for ocr_idx, ocr_seg in enumerate(ocr_segments):
-        ocr_box = _normalize_bbox(ocr_seg.get("bbox"))
+        ocr_box = _normalize_bbox(ocr_seg.get("bbox"), ocr_scale)
         if ocr_box is None:
             continue
         for emb_idx, emb_seg in enumerate(embedded_segments):
-            emb_box = _normalize_bbox(emb_seg.get("bbox"))
+            emb_box = _normalize_bbox(emb_seg.get("bbox"), emb_scale)
             if emb_box is None:
                 continue
             iou, containment = _box_overlap(ocr_box, emb_box)
@@ -110,9 +133,9 @@ def merge_uncertain_page_text(
             continue
         if embedded_broken_flags[emb_idx] and (ocr_segments or ocr_text.strip()):
             continue
-        box = _normalize_bbox(emb_seg.get("bbox"))
+        box = _normalize_bbox(emb_seg.get("bbox"), emb_scale)
         y0, x0 = (box[1], box[0]) if box is not None else (float("inf"), float("inf"))
-        composed_items.append((round(y0, 2), round(x0, 2), order_counter, text))
+        composed_items.append((round(y0, 4), round(x0, 4), order_counter, text))
         order_counter += 1
         kept_embedded += 1
 
@@ -122,9 +145,9 @@ def merge_uncertain_page_text(
         text = str(ocr_seg.get("text", "")).strip()
         if not text:
             continue
-        box = _normalize_bbox(ocr_seg.get("bbox"))
+        box = _normalize_bbox(ocr_seg.get("bbox"), ocr_scale)
         y0, x0 = (box[1], box[0]) if box is not None else (float("inf"), float("inf"))
-        composed_items.append((round(y0, 2), round(x0, 2), order_counter, text))
+        composed_items.append((round(y0, 4), round(x0, 4), order_counter, text))
         order_counter += 1
         kept_ocr += 1
 

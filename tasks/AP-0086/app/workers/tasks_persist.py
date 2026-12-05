@@ -130,12 +130,26 @@ def persist_ocr_results(self: Any, job_id: str, results: list[dict[str, Any]]) -
                 existing_meta = dict(page_row.extraction_metadata or {})
 
                 if classification == "UNCERTAIN":
+                    raw_pt = existing_meta.get("page_size_pt")
+                    raw_px = existing_meta.get("image_size_px")
+                    emb_size = (
+                        (float(raw_pt[0]), float(raw_pt[1]))
+                        if isinstance(raw_pt, list) and len(raw_pt) == 2
+                        else None
+                    )
+                    img_size = (
+                        (int(raw_px[0]), int(raw_px[1]))
+                        if isinstance(raw_px, list) and len(raw_px) == 2
+                        else None
+                    )
                     merged = merge_uncertain_page_text(
                         embedded_text=str(existing_meta.get("embedded_text") or ""),
                         embedded_segments=list(existing_meta.get("embedded_segments") or []),
                         ocr_text=ocr_text,
                         ocr_segments=ocr_segments,
                         ocr_confidence=confidence_score,
+                        embedded_page_size=emb_size,
+                        ocr_image_size=img_size,
                     )
                     next_meta = dict(merged.extraction_metadata)
                     if "image_sha256" in existing_meta:
