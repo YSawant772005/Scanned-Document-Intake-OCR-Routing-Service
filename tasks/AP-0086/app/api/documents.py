@@ -385,7 +385,11 @@ async def upload_document(
                     if canon_doc is not None:
                         canon_job_res = await session.execute(
                             select(Job)
-                            .where(Job.document_id == canon_doc.document_id)
+                            .where(
+                                Job.document_id == canon_doc.document_id,
+                                Job.status != "WAITING_DEDUP",
+                                Job.parent_job_id.is_(None),
+                            )
                             .order_by(Job.created_at.desc())
                             .limit(1)
                             .with_for_update()

@@ -22,7 +22,7 @@
 
 ## 3. Scoped Redis ACLs (`deploy/redis/users.acl`)
 - `app_user`: full access used by trusted API replicas and CPU/Beat workers.
-- `gpu_worker`: restricted to keys `~q.gpu_ocr* ~q.persist* ~_kombu* ~unacked* ~celery*` and commands `+@read +@write +@list +@set +@hash +@sortedset +@scripting +@connection +@pubsub`, explicitly denying `-@admin -@dangerous -@server`.
+- `gpu_worker`: restricted to keys `~q.gpu_ocr* ~q.persist* ~_kombu* ~unacked* ~celery* ~*celery.pidbox*` and commands `+@read +@write +@list +@set +@hash +@sortedset +@scripting +@transaction +@keyspace +@connection +@pubsub`, explicitly denying `-@admin -@dangerous` (Redis 7 has no `@server` ACL category).
 
 ---
 

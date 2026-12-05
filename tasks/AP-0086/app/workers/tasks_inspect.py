@@ -360,6 +360,17 @@ def inspect_document(self: Any, job_id: str) -> dict[str, Any]:
                 settings.MAX_INSPECT_RETRIES,
                 exc,
             )
+            with get_sync_session() as session:
+                session.execute(
+                    update(Job)
+                    .where(Job.job_id == job_uuid, Job.status == "INSPECTING")
+                    .values(
+                        status="PENDING",
+                        inspect_lease_expires_at=None,
+                        updated_at=datetime.now(UTC),
+                    )
+                )
+                session.commit()
             try:
                 raise self.retry(
                     exc=exc,

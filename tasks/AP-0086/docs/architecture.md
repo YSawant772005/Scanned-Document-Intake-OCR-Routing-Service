@@ -131,10 +131,10 @@ stateDiagram-v2
     direction LR
     [*] --> STAGING: Step 1 insert STAGING row
     STAGING --> ACTIVE: Step 4 head_object verified & committed
-    STAGING --> DEDUPLICATED: SHA-256 / Idempotency-Key matched existing
+    STAGING --> DEDUPLICATED: SHA-256 / Idempotency-Key matched (staging S3 object deleted)
     STAGING --> FAILED: Stream/S3/409 failure
-    DEDUPLICATED --> PURGED: Redundant staging object deleted
-    FAILED --> PURGED: Orphan cleaner > STAGING_UPLOAD_TTL_MINUTES (30m)
+    STAGING --> [*]: Orphan cleaner deletes expired row > 30m TTL
+    FAILED --> [*]: Orphan cleaner deletes expired row > 30m TTL
     ACTIVE --> PURGED: RETENTION_ORIGINAL_PDF_DAYS expired
 ```
 
@@ -166,8 +166,10 @@ stateDiagram-v2
     [*] --> PENDING: Bulk-inserted by worker-inspect
     PENDING --> COMPLETED: BLANK skipped immediately (SKIPPED_BLANK)
     PENDING --> PROCESSING: Worker/presign claims lease (worker_lease_expires_at)
+    PENDING --> FAILED: Presign rejection or exhausted retries before claim
     PROCESSING --> COMPLETED: Conditional UPDATE WHERE status != COMPLETED
     PROCESSING --> RETRYING: Transient failure or expired lease < MAX_RETRIES
+    PROCESSING --> FAILED: Non-retryable error or exhausted MAX_RETRIES (24h PNG retained)
     RETRYING --> PROCESSING: Reclaimed by worker or reconciler
     RETRYING --> FAILED: Exhausted MAX_RETRIES / non-retryable error (24h PNG retained)
 ```

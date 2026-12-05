@@ -258,13 +258,16 @@ def extract_cpu_chunk(self: Any, job_id: str, page_ids: list[str]) -> dict[str, 
         retries = int(getattr(self.request, "retries", 0))
         can_retry = retries < settings.MAX_CPU_RETRIES
         err_now = datetime.now(UTC)
+        any_failed = False
+        any_retrying = False
         with get_sync_session() as session:
             for page_id, _pnum, token, attempt_num in claimed:
-                target_status = (
-                    "RETRYING"
-                    if can_retry and attempt_num <= settings.MAX_CPU_RETRIES
-                    else "FAILED"
-                )
+                is_retrying = can_retry and attempt_num <= settings.MAX_CPU_RETRIES
+                target_status = "RETRYING" if is_retrying else "FAILED"
+                if is_retrying:
+                    any_retrying = True
+                else:
+                    any_failed = True
                 session.execute(
                     update(Page)
                     .where(Page.page_id == page_id, Page.status != "COMPLETED")
@@ -284,11 +287,11 @@ def extract_cpu_chunk(self: Any, job_id: str, page_ids: list[str]) -> dict[str, 
                     now=err_now,
                     error_message=str(exc)[:2000],
                 )
-            if not can_retry:
+            if any_failed:
                 reconcile_job_completion(session, job_uuid, settings=settings)
             session.commit()
 
-        if can_retry:
+        if any_retrying:
             countdown = compute_retry_countdown(retries)
             try:
                 raise self.retry(
