@@ -54,7 +54,7 @@ def _is_cuda_available() -> bool:
 
 
 def _is_oom_error(exc: BaseException) -> bool:
-    if not isinstance(exc, (RuntimeError, MemoryError)):
+    if not isinstance(exc, RuntimeError | MemoryError):
         return False
     msg = str(exc).lower()
     return "out of memory" in msg or "cuda" in msg
@@ -113,9 +113,9 @@ def _decode_image_bytes(image_bytes: bytes) -> np.ndarray:
 
 def _quad_to_bbox(raw_box: Any) -> list[float]:
     if (
-        isinstance(raw_box, (list, tuple))
+        isinstance(raw_box, list | tuple)
         and len(raw_box) == 4
-        and all(isinstance(v, (int, float)) for v in raw_box)
+        and all(isinstance(v, int | float) for v in raw_box)
     ):
         return [float(raw_box[0]), float(raw_box[1]), float(raw_box[2]), float(raw_box[3])]
 
@@ -156,7 +156,7 @@ def _normalize_paddle_page(raw_page: Any) -> list[dict[str, Any]]:
             continue
         raw_box = item[0]
         rec = item[1]
-        if isinstance(rec, (list, tuple)) and len(rec) >= 2:
+        if isinstance(rec, list | tuple) and len(rec) >= 2:
             raw_text, raw_conf = rec[0], rec[1]
         elif len(item) >= 3:
             raw_text, raw_conf = item[1], item[2]

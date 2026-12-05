@@ -28,6 +28,7 @@ TASK_RELAY_OUTBOX = "app.workers.tasks_maintenance.relay_outbox_events"
 TASK_RECONCILE_LEASES = "app.workers.tasks_maintenance.reconcile_stale_leases"
 TASK_CLEANUP_STAGING = "app.workers.tasks_maintenance.cleanup_orphaned_staging"
 TASK_CLEANUP_RETENTION = "app.workers.tasks_maintenance.cleanup_expired_retention"
+QUEUE_MAINTENANCE = "q.maintenance"
 
 _ROLE_INCLUDES: dict[str, list[str]] = {
     "inspect": ["app.workers.tasks_inspect"],
@@ -98,23 +99,31 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
             TASK_CPU_EXTRACT: {"queue": QUEUE_CPU},
             TASK_GPU_OCR: {"queue": QUEUE_GPU_OCR},
             TASK_PERSIST_OCR: {"queue": QUEUE_PERSIST},
+            TASK_RELAY_OUTBOX: {"queue": QUEUE_MAINTENANCE},
+            TASK_RECONCILE_LEASES: {"queue": QUEUE_MAINTENANCE},
+            TASK_CLEANUP_STAGING: {"queue": QUEUE_MAINTENANCE},
+            TASK_CLEANUP_RETENTION: {"queue": QUEUE_MAINTENANCE},
         },
         beat_schedule={
             "relay-outbox-events": {
                 "task": TASK_RELAY_OUTBOX,
                 "schedule": cfg.OUTBOX_POLL_INTERVAL_SECONDS,
+                "options": {"queue": QUEUE_MAINTENANCE},
             },
             "reconcile-stale-leases": {
                 "task": TASK_RECONCILE_LEASES,
                 "schedule": cfg.RECONCILE_INTERVAL_SECONDS,
+                "options": {"queue": QUEUE_MAINTENANCE},
             },
             "cleanup-orphaned-staging": {
                 "task": TASK_CLEANUP_STAGING,
                 "schedule": 300.0,
+                "options": {"queue": QUEUE_MAINTENANCE},
             },
             "cleanup-expired-retention": {
                 "task": TASK_CLEANUP_RETENTION,
                 "schedule": 3600.0,
+                "options": {"queue": QUEUE_MAINTENANCE},
             },
         },
     )
