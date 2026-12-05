@@ -1,0 +1,50 @@
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    PIP_NO_CACHE_DIR=1 \
+    CELERY_WORKER_ROLE=gpu \
+    OCR_PROVIDER=paddle \
+    OCR_USE_GPU=true
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    software-properties-common \
+    curl \
+    ca-certificates \
+    libgl1 \
+    libgomp1 \
+    libglib2.0-0 \
+    && add-apt-repository -y ppa:deadsnakes/ppa \
+    && apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 \
+    python3.11-venv \
+    python3-pip \
+    && ln -sf /usr/bin/python3.11 /usr/local/bin/python \
+    && ln -sf /usr/bin/python3.11 /usr/local/bin/python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements-gpu.txt /app/requirements-gpu.txt
+RUN python -m pip install --upgrade pip \
+    && python -m pip install -r /app/requirements-gpu.txt
+
+# Strictly copy only worker/OCR modules — zero database, storage, or S3 code/credentials (Rule 4)
+COPY app/__init__.py /app/app/__init__.py
+COPY app/core /app/app/core
+COPY app/services/__init__.py /app/app/services/__init__.py
+COPY app/services/ocr_engine.py /app/app/services/ocr_engine.py
+COPY app/services/preprocessor.py /app/app/services/preprocessor.py
+COPY app/workers/__init__.py /app/app/workers/__init__.py
+COPY app/workers/celery_app.py /app/app/workers/celery_app.py
+COPY app/workers/tasks_gpu.py /app/app/workers/tasks_gpu.py
+
+RUN groupadd --system gpuworker \
+    && useradd --system --gid gpuworker --home /app gpuworker \
+    && chown -R gpuworker:gpuworker /app
+
+USER gpuworker
+
+CMD ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "q.gpu_ocr", "-c", "1", "--loglevel=INFO"]
