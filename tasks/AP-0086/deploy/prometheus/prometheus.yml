@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+scrape_configs:
+  - job_name: "ap0086-api"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - "api-1:8000"
+          - "api-2:8000"
