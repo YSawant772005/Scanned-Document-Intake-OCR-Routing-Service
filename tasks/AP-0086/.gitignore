@@ -1,0 +1,29 @@
+# Python / virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Testing & linters
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Generated data & runtime temp artifacts
+sample_data/*.pdf
+sample_data/manifest.json
+sample_outputs/*
+!sample_outputs/.gitkeep
+tmp/
+*.log
