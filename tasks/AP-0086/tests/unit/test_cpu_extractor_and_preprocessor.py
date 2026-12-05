@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import pathlib
 import struct
 
 import fitz
 import pytest
+from PIL import Image, ImageDraw
 
 from app.core.exceptions import PDFValidationError
 from app.services.cpu_extractor import extract_digital_page, render_page_to_png
@@ -86,7 +88,16 @@ def test_preprocessor_conditional_behavior() -> None:
     assert diag_low["preprocessed"] is True
     assert proc_low[:8] == b"\x89PNG\r\n\x1a\n"
 
-    # Crisp high-contrast unskewed image should remain untouched
-    out_crisp, diag_crisp = preprocess_image_if_needed(crisp_png, enabled=True)
-    if not diag_crisp["preprocessed"]:
-        assert out_crisp == crisp_png
+    # Crisp high-contrast unskewed horizontal stripes (contrast_std >= 35, skew=0) stay untouched
+    high_contrast_img = Image.new("RGB", (400, 400), (255, 255, 255))
+    draw = ImageDraw.Draw(high_contrast_img)
+    for y in range(40, 360, 40):
+        draw.rectangle([40, y, 360, y + 18], fill=(0, 0, 0))
+    buf = io.BytesIO()
+    high_contrast_img.save(buf, format="PNG")
+    high_contrast_crisp_png = buf.getvalue()
+
+    out_crisp, diag_crisp = preprocess_image_if_needed(high_contrast_crisp_png, enabled=True)
+    assert diag_crisp["contrast_std"] >= 35.0
+    assert diag_crisp["preprocessed"] is False
+    assert out_crisp == high_contrast_crisp_png

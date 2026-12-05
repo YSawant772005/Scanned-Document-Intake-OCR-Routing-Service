@@ -172,12 +172,12 @@ def reconcile_stale_leases() -> dict[str, int]:
             job.updated_at = now
             inspect_requeued.append(str(job.job_id))
 
-        # 4. Sweep stale unclaimed PENDING pages
+        # 4. Sweep stale unclaimed PENDING/RETRYING pages
         stale_pages = list(
             session.scalars(
                 select(Page)
                 .where(
-                    Page.status == "PENDING",
+                    Page.status.in_(("PENDING", "RETRYING")),
                     Page.worker_lease_expires_at.is_(None),
                     Page.updated_at < stale_cutoff,
                 )
@@ -187,6 +187,18 @@ def reconcile_stale_leases() -> dict[str, int]:
         stale_cpu_by_job: dict[UUID, list[str]] = {}
         stale_gpu_by_job: dict[UUID, list[dict[str, Any]]] = {}
         for page in stale_pages:
+            max_retries = (
+                settings.MAX_CPU_RETRIES
+                if page.classification == "DIGITAL"
+                else settings.MAX_GPU_RETRIES
+            )
+            if page.attempt_count > max_retries:
+                page.status = "FAILED"
+                page.worker_lease_expires_at = None
+                page.error_message = "Page exceeded max retries"
+                affected_job_ids.add(page.job_id)
+                continue
+
             page.updated_at = now
             if page.classification == "DIGITAL":
                 stale_cpu_by_job.setdefault(page.job_id, []).append(str(page.page_id))
@@ -459,14 +471,30 @@ def cleanup_expired_retention() -> dict[str, int]:
         purged_metadata = int(res_meta.rowcount or 0)
 
         # 5. Expired failed jobs
-        res_failed = session.execute(
-            delete(Job).where(
-                Job.status == "FAILED",
-                Job.completed_at.is_not(None),
-                Job.completed_at < failed_cutoff,
+        expired_failed_ids = list(
+            session.scalars(
+                select(Job.job_id).where(
+                    Job.status == "FAILED",
+                    Job.completed_at.is_not(None),
+                    Job.completed_at < failed_cutoff,
+                )
             )
         )
-        purged_failed_jobs = int(res_failed.rowcount or 0)
+        if expired_failed_ids:
+            session.execute(
+                update(Job)
+                .where(Job.parent_job_id.in_(expired_failed_ids))
+                .values(parent_job_id=None)
+            )
+            session.execute(
+                update(Job)
+                .where(Job.reused_from_job_id.in_(expired_failed_ids))
+                .values(reused_from_job_id=None)
+            )
+            res_failed = session.execute(
+                delete(Job).where(Job.job_id.in_(expired_failed_ids))
+            )
+            purged_failed_jobs = int(res_failed.rowcount or 0)
 
         session.commit()
 
