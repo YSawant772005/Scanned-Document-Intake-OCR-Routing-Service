@@ -1,4 +1,23 @@
-# AP-0086: Scalable Scanned Document Intake & OCR Routing Service
+<p align="center">
+  <img src="docs/assets/hero_banner.png" alt="AP-0086 Scanned Document Intake & OCR Routing Service Banner" width="100%" />
+</p>
+
+<h1 align="center">AP-0086: Scalable Scanned Document Intake & OCR Routing Service</h1>
+
+<p align="center">
+  <b>Engineered by <a href="https://github.com/YSawant772005">Yash Sawant (@YSawant772005)</a></b> · Asynchronous PDF Intake · Intelligent CPU/GPU Routing · Transactional Outbox &amp; DB-Lease Recovery
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/PostgreSQL-16_+_PgBouncer-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16" />
+  <img src="https://img.shields.io/badge/Celery-Redis_7.4-DC382D?style=for-the-badge&logo=redis&logoColor=white" alt="Redis & Celery" />
+  <img src="https://img.shields.io/badge/OCR-PaddleOCR_%7C_RapidOCR-0EA5E9?style=for-the-badge" alt="PaddleOCR / RapidOCR" />
+  <img src="https://img.shields.io/badge/Author-%40YSawant772005-10B981?style=for-the-badge&logo=github&logoColor=white" alt="Author @YSawant772005" />
+</p>
+
+---
 
 An asynchronous, fault-tolerant, cost-optimised PDF intake and intelligent page-routing service built strictly under `tasks/AP-0086/`.
 
@@ -8,6 +27,26 @@ The service ingests PDF uploads via multi-replica FastAPI instances behind Nginx
 - **`SCANNED`** pages -> on-demand PNG rendering (`DEFAULT_OCR_DPI=200`, clamped to `MAX_RENDER_PIXELS=16_000_000`) routed to isolated OCR workers (`q.gpu_ocr`, `GPU_PADDLEOCR` on remote CUDA `cuda:0` in Mode B or `CPU_OCR_FALLBACK` on `cpu` in Mode A).
 - **`BLANK`** pages -> skipped immediately during inspection (`SKIPPED_BLANK`, `execution_device="none"`).
 - **`UNCERTAIN`** / mixed pages (text + large raster image, low alphanumeric ratio, or broken-font mojibake) -> extracts embedded text during inspection, runs OCR on `q.gpu_ocr`, preserves **both** raw sources and bounding boxes in `extraction_metadata` JSONB, and builds deterministic reading-order text in `q.persist` (`HYBRID_MERGE`).
+
+---
+
+## Verified Benchmarks & Live API Showcase
+
+<p align="center">
+  <img src="docs/assets/benchmark_results.png" alt="AP-0086 Empirical Verification & Benchmark Summary" width="100%" />
+</p>
+
+<details>
+<summary><b>Interactive Swagger / OpenAPI 3.1 Screenshots (Click to Expand)</b></summary>
+
+<p align="center">
+  <img src="docs/assets/swagger_overview.png" alt="AP-0086 Live Swagger UI Endpoint Overview" width="95%" />
+</p>
+<p align="center">
+  <img src="docs/assets/swagger_upload.png" alt="POST /api/v1/documents Multipart Binary Upload Field" width="95%" />
+</p>
+
+</details>
 
 ---
 
@@ -67,6 +106,7 @@ docker compose up -d --build
 
 Exposed host ports (`docker-compose.yml`):
 - Nginx API Gateway: `http://localhost:8088` (`NGINX_HOST_PORT=8088` to avoid Windows System `PID 4` conflict on `8080`)
+- Swagger / OpenAPI UI: `http://localhost:8088/docs`
 - PostgreSQL 16 (direct): `localhost:15432`
 - PgBouncer: `localhost:16432`
 - Redis 7.4: `localhost:6379` (`app_user` / `app_redis_pass`)
@@ -82,12 +122,12 @@ curl http://localhost:8088/api/v1/ready
 
 ### 3. Submit a PDF and Poll Results
 ```powershell
-curl -X POST http://localhost:8088/api/v1/documents `
+curl.exe -X POST http://localhost:8088/api/v1/documents `
   -H "Authorization: Bearer dev-token-ap0086" `
-  -F "file=@sample_data/01_digital_invoice.pdf"
+  -F "file=@sample_data/07_mixed_packet.pdf"
 
-curl http://localhost:8088/api/v1/jobs/<job_id> -H "Authorization: Bearer dev-token-ap0086"
-curl "http://localhost:8088/api/v1/jobs/<job_id>/result?page=1&page_size=50" -H "Authorization: Bearer dev-token-ap0086"
+curl.exe http://localhost:8088/api/v1/jobs/<job_id> -H "Authorization: Bearer dev-token-ap0086"
+curl.exe "http://localhost:8088/api/v1/jobs/<job_id>/result?page=1&page_size=50" -H "Authorization: Bearer dev-token-ap0086"
 ```
 
 ---
@@ -164,7 +204,7 @@ tasks/AP-0086/
 │   ├── storage/              # StorageBackend (S3/MinIO + dedicated SigV4 presign client, Local)
 │   └── workers/              # Role-scoped Celery app, inspect/cpu/gpu/persist/maintenance tasks, finalizer
 ├── deploy/                   # Nginx, PgBouncer, Postgres init, Redis ACLs, Prometheus, Grafana
-├── docs/                     # Architecture, schema, API contracts, decision log, security, risks, perf, test report
+├── docs/                     # Architecture, assets/, schema, API contracts, decision log, security, risks, perf, test report
 ├── sample_data/              # Generated synthetic evaluation PDFs + manifest.json
 ├── sample_outputs/           # Measured evaluation output (accuracy_report.json)
 ├── scripts/                  # Dataset generator, accuracy evaluator, backup/restore verifier, GPU bootstrap
@@ -172,6 +212,7 @@ tasks/AP-0086/
 ├── Dockerfile
 ├── Dockerfile.gpu
 ├── docker-compose.yml
+├── LICENSE
 └── postman_collection.json
 ```
 
@@ -188,3 +229,11 @@ tasks/AP-0086/
 - [Cost & Performance Analysis](docs/cost_and_performance.md)
 - [Testing Strategy](docs/testing_strategy.md)
 - [Test & Benchmark Report](docs/test_report.md)
+
+---
+
+## Author & Copyright
+
+- **Author**: Yash Sawant ([@YSawant772005](https://github.com/YSawant772005))
+- **Repository**: [Scanned-Document-Intake-OCR-Routing-Service](https://github.com/YSawant772005/Scanned-Document-Intake-OCR-Routing-Service)
+- **License**: Copyright &copy; 2026 Yash Sawant (`@YSawant772005`). All rights reserved — see [LICENSE](LICENSE).

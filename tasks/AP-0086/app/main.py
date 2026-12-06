@@ -68,6 +68,18 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="AP-0086 Scanned Document Intake & OCR Routing Service",
         version="0.1.0",
+        description=(
+            "Asynchronous PDF intake and intelligent CPU/GPU OCR page-routing service. "
+            "Engineered by Yash Sawant (@YSawant772005)."
+        ),
+        contact={
+            "name": "Yash Sawant (@YSawant772005)",
+            "url": "https://github.com/YSawant772005/Scanned-Document-Intake-OCR-Routing-Service",
+            "email": "yashsawant479@gmail.com",
+        },
+        license_info={
+            "name": "All Rights Reserved — Copyright (c) 2026 Yash Sawant (@YSawant772005)",
+        },
         lifespan=lifespan,
     )
 

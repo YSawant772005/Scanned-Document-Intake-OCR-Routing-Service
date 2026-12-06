@@ -220,6 +220,26 @@ async def _stream_multipart_pdf_to_temp(
     "",
     response_model=DocumentUploadResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {
+                            "file": {
+                                "type": "string",
+                                "format": "binary",
+                                "description": "PDF document to inspect and extract",
+                            }
+                        },
+                    }
+                }
+            },
+        }
+    },
 )
 async def upload_document(
     request: Request,

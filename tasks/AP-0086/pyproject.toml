@@ -6,7 +6,12 @@ build-backend = "setuptools.build_meta"
 name = "ap-0086-ocr-routing-service"
 version = "0.1.0"
 description = "Scalable Scanned Document Intake & OCR Routing Service (AP-0086)"
+authors = [{ name = "Yash Sawant (@YSawant772005)", email = "yashsawant479@gmail.com" }]
+license = { text = "All Rights Reserved - Copyright (c) 2026 Yash Sawant (@YSawant772005)" }
 requires-python = ">=3.11"
+
+[project.urls]
+Repository = "https://github.com/YSawant772005/Scanned-Document-Intake-OCR-Routing-Service"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
