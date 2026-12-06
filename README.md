@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="tasks/AP-0086/docs/assets/hero_banner.png" alt="AP-0086 Scanned Document Intake & OCR Routing Service Banner" width="100%" />
 </p>
 
@@ -20,9 +20,18 @@
 
 ---
 
+## My Role & Product Management Contributions (@YSawant772005)
+
+- **Role:** Product Architect & Lead Builder (Problem Framing -> Technical Specs -> Cost/Risk Trade-offs -> Implementation)
+- **Product Problem Framed:** Prevented blind GPU OCR execution on digital/blank PDF pages and burst-traffic API timeouts by designing a 4-way page triage system (DIGITAL / SCANNED / BLANK / UNCERTAIN).
+- **PM & Governance Artifacts Authored:** [decision_log.md](tasks/AP-0086/docs/decision_log.md), [isk_register.md](tasks/AP-0086/docs/risk_register.md), [cost_and_performance.md](tasks/AP-0086/docs/cost_and_performance.md), [pi_contracts.md](tasks/AP-0086/docs/api_contracts.md), and [	esting_strategy.md](tasks/AP-0086/docs/testing_strategy.md).
+- **Key Product Judgment:** Instead of guessing on low-confidence hybrid pages, introduced the UNCERTAIN (HYBRID_MERGE) route to preserve both embedded text and OCR output for downstream auditability.
+
+---
+
 ## Why This Service Exists
 
-Back-office document pipelines receive PDFs of mixed quality—some purely digital, some pure scans, some blank, and some hybrid pages containing vector text alongside scanned tables or broken fonts. Running full GPU OCR unconditionally on every page wastes scarce GPU compute, while synchronous HTTP processing fails under concurrent bursts.
+Back-office document pipelines receive PDFs of mixed qualityâ€”some purely digital, some pure scans, some blank, and some hybrid pages containing vector text alongside scanned tables or broken fonts. Running full GPU OCR unconditionally on every page wastes scarce GPU compute, while synchronous HTTP processing fails under concurrent bursts.
 
 **AP-0086** solves this with page-level intelligence, strict resource isolation, and durable Postgres-first orchestration:
 
@@ -56,7 +65,7 @@ Back-office document pipelines receive PDFs of mixed quality—some purely digit
 
 ---
 
-## Quickstart (`Mode A` — Local Docker Compose)
+## Quickstart (`Mode A` â€” Local Docker Compose)
 
 All deliverable source code, tests, infrastructure configs, and documentation live inside [`tasks/AP-0086/`](tasks/AP-0086/).
 
@@ -67,18 +76,19 @@ docker compose up -d --build
 ```
 
 - **Swagger UI**: `http://localhost:8088/docs` (Bearer token: `dev-token-ap0086`)
-- **Health / Readiness**: `http://localhost:8088/api/v1/health` · `http://localhost:8088/api/v1/ready`
-- **Grafana**: `http://localhost:3000` (`admin` / `admin`) · **Prometheus**: `http://localhost:9090` · **MinIO**: `http://localhost:9001`
+- **Health / Readiness**: `http://localhost:8088/api/v1/health` Â· `http://localhost:8088/api/v1/ready`
+- **Grafana**: `http://localhost:3000` (`admin` / `admin`) Â· **Prometheus**: `http://localhost:9090` Â· **MinIO**: `http://localhost:9001`
 
 See the full service manual in [`tasks/AP-0086/README.md`](tasks/AP-0086/README.md) and the engineering documentation under [`tasks/AP-0086/docs/`](tasks/AP-0086/docs/):
-- [`architecture.md`](tasks/AP-0086/docs/architecture.md) · [`database_schema.md`](tasks/AP-0086/docs/database_schema.md) · [`api_contracts.md`](tasks/AP-0086/docs/api_contracts.md)
-- [`decision_log.md`](tasks/AP-0086/docs/decision_log.md) · [`security.md`](tasks/AP-0086/docs/security.md) · [`risk_register.md`](tasks/AP-0086/docs/risk_register.md)
-- [`cost_and_performance.md`](tasks/AP-0086/docs/cost_and_performance.md) · [`testing_strategy.md`](tasks/AP-0086/docs/testing_strategy.md) · [`test_report.md`](tasks/AP-0086/docs/test_report.md)
+- [`architecture.md`](tasks/AP-0086/docs/architecture.md) Â· [`database_schema.md`](tasks/AP-0086/docs/database_schema.md) Â· [`api_contracts.md`](tasks/AP-0086/docs/api_contracts.md)
+- [`decision_log.md`](tasks/AP-0086/docs/decision_log.md) Â· [`security.md`](tasks/AP-0086/docs/security.md) Â· [`risk_register.md`](tasks/AP-0086/docs/risk_register.md)
+- [`cost_and_performance.md`](tasks/AP-0086/docs/cost_and_performance.md) Â· [`testing_strategy.md`](tasks/AP-0086/docs/testing_strategy.md) Â· [`test_report.md`](tasks/AP-0086/docs/test_report.md)
 
 ---
 
 ## Ownership & Intellectual Property Notice
 
 - **Author**: **Yash Sawant** ([@YSawant772005](https://github.com/YSawant772005))
-- **Copyright**: &copy; 2026 Yash Sawant (`@YSawant772005`). **All Rights Reserved** — see [`LICENSE`](LICENSE).
+- **Copyright**: &copy; 2026 Yash Sawant (`@YSawant772005`). **All Rights Reserved** â€” see [`LICENSE`](LICENSE).
 - Unauthorized copying, redistribution, or submission of this codebase, architecture documentation, or visual assets as third-party work is prohibited.
+
