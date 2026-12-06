@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
 from app.core.security import verify_bearer_token, verify_gpu_signer_token
@@ -10,16 +11,24 @@ from app.services.admission import AdmissionController
 from app.services.outbox import OutboxService
 from app.storage import StorageBackend, get_storage_backend
 
+_bearer_scheme = HTTPBearer(auto_error=False)
+
 
 def get_app_settings() -> Settings:
     return get_settings()
 
 
 def get_current_tenant(
-    authorization: Annotated[str | None, Header()] = None,
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     settings: Settings = Depends(get_app_settings),
 ) -> str:
-    return verify_bearer_token(authorization, settings)
+    raw_header = request.headers.get("authorization")
+    if raw_header is not None:
+        return verify_bearer_token(raw_header, settings)
+    if credentials is not None:
+        return verify_bearer_token(f"{credentials.scheme} {credentials.credentials}", settings)
+    return verify_bearer_token(None, settings)
 
 
 def require_gpu_signer(
