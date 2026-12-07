@@ -20,13 +20,12 @@
 
 ---
 
-## My Role & Product Management Contributions (@YSawant772005)
+## My Role & Product Decisions (@YSawant772005)
 
-- **Role:** Product Architect & Lead Builder (Problem Framing -> Technical Specs -> Cost/Risk Trade-offs -> Implementation)
-- **Product Problem Framed:** Prevented blind GPU OCR execution on digital/blank PDF pages and burst-traffic API timeouts by designing a 4-way page triage system (DIGITAL / SCANNED / BLANK / UNCERTAIN).
-- **PM & Governance Artifacts Authored:** [decision_log.md](tasks/AP-0086/docs/decision_log.md), [isk_register.md](tasks/AP-0086/docs/risk_register.md), [cost_and_performance.md](tasks/AP-0086/docs/cost_and_performance.md), [pi_contracts.md](tasks/AP-0086/docs/api_contracts.md), and [	esting_strategy.md](tasks/AP-0086/docs/testing_strategy.md).
-- **Key Product Judgment:** Instead of guessing on low-confidence hybrid pages, introduced the UNCERTAIN (HYBRID_MERGE) route to preserve both embedded text and OCR output for downstream auditability.
-
+- **What I Owned:** Product planning, system design, cost/risk trade-offs, and backend architecture.
+- **Problem We Solved:** Companies often run expensive GPU OCR on every page of a PDF—even simple digital text pages or blank sheets—which wastes money and crashes servers during bulk uploads.
+- **Key Product Choice:** Built a page-by-page router that checks each page first (`DIGITAL` -> fast CPU text read, `SCANNED` -> GPU OCR, `BLANK` -> skip). When a page looks mixed or unclear (`UNCERTAIN`), it keeps **both** text and OCR results instead of guessing.
+- **Planning Docs Written:** [`decision_log.md`](tasks/AP-0086/docs/decision_log.md), [`risk_register.md`](tasks/AP-0086/docs/risk_register.md), [`cost_and_performance.md`](tasks/AP-0086/docs/cost_and_performance.md), and [`api_contracts.md`](tasks/AP-0086/docs/api_contracts.md).
 ---
 
 ## Why This Service Exists
