@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="tasks/AP-0086/docs/assets/hero_banner.png" alt="AP-0086 Scanned Document Intake & OCR Routing Service Banner" width="100%" />
 </p>
 
@@ -17,6 +17,15 @@
   <img src="https://img.shields.io/badge/Object_Storage-MinIO_%2F_S3-C72E49?style=for-the-badge&logo=minio&logoColor=white" alt="MinIO / S3" />
   <img src="https://img.shields.io/badge/Observability-Prometheus_%2B_Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white" alt="Prometheus & Grafana" />
 </p>
+
+---
+
+## My Role & Product Decisions (@YSawant772005)
+
+- **What I Owned:** Product planning, system design, cost/risk trade-offs, and backend architecture.
+- **Problem We Solved:** Companies often run expensive GPU OCR on every page of a PDF—even simple digital text pages or blank sheets—which wastes money and crashes servers during bulk uploads.
+- **Key Product Choice:** Built a page-by-page router that checks each page first (`DIGITAL` -> fast CPU text read, `SCANNED` -> GPU OCR, `BLANK` -> skip). When a page looks mixed or unclear (`UNCERTAIN`), it keeps **both** text and OCR results instead of guessing.
+- **Planning Docs Written:** [`decision_log.md`](tasks/AP-0086/docs/decision_log.md), [`risk_register.md`](tasks/AP-0086/docs/risk_register.md), [`cost_and_performance.md`](tasks/AP-0086/docs/cost_and_performance.md), and [`api_contracts.md`](tasks/AP-0086/docs/api_contracts.md).
 
 ---
 
