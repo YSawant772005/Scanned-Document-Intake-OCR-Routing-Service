@@ -47,6 +47,10 @@ Back-office document pipelines receive PDFs of mixed quality—some purely digit
 ## Verified Benchmarks & Live UI Showcase
 
 <p align="center">
+  <img src="tasks/AP-0086/docs/assets/workbench_3d.png" alt="AP-0086 Interactive 3D Testing & Extraction Workbench" width="100%" />
+</p>
+
+<p align="center">
   <img src="tasks/AP-0086/docs/assets/benchmark_results.png" alt="AP-0086 Empirical Verification & Benchmark Summary" width="100%" />
 </p>
 
@@ -56,24 +60,37 @@ Back-office document pipelines receive PDFs of mixed quality—some purely digit
 
 ---
 
-## Quickstart (`Mode A` — Local Docker Compose)
+## Quickstart — Lightweight Terminal Mode vs. Full Docker vs. Cloud Offload
 
 All deliverable source code, tests, infrastructure configs, and documentation live inside [`tasks/AP-0086/`](tasks/AP-0086/).
 
+### Option 1: Terminal Lite Mode (Recommended Local — Low Docker Load)
+Runs only 4 tiny infra containers (`docker-compose.lite.yml`: Postgres, PgBouncer, Redis, MinIO) while FastAPI + Celery run natively in `.venv`:
+```powershell
+cd tasks/AP-0086
+.\scripts\run_terminal_lite.ps1
+```
+- **3D Testing & Extraction Workbench**: `http://127.0.0.1:8088/workbench`
+- **Swagger UI**: `http://127.0.0.1:8088/docs` (Bearer token: `dev-token-ap0086`)
+
+### Option 2: Zero-Docker Cloud Offload
+Point [`.env.cloud.example`](tasks/AP-0086/.env.cloud.example) at Neon Postgres + Upstash Redis + Cloudflare R2 and run `.\scripts\run_terminal_lite.ps1 -SkipDockerInfra` (see [`cloud_offload.md`](tasks/AP-0086/docs/cloud_offload.md)).
+
+### Option 3: Full 14-Container Local Stack (`Mode A`)
 ```powershell
 cd tasks/AP-0086
 copy .env.example .env
 docker compose up -d --build
 ```
 
-- **Swagger UI**: `http://localhost:8088/docs` (Bearer token: `dev-token-ap0086`)
+- **3D Workbench / Swagger UI**: `http://localhost:8088/workbench` · `http://localhost:8088/docs` (Bearer token: `dev-token-ap0086`)
 - **Health / Readiness**: `http://localhost:8088/api/v1/health` · `http://localhost:8088/api/v1/ready`
 - **Grafana**: `http://localhost:3000` (`admin` / `admin`) · **Prometheus**: `http://localhost:9090` · **MinIO**: `http://localhost:9001`
 
 See the full service manual in [`tasks/AP-0086/README.md`](tasks/AP-0086/README.md) and the engineering documentation under [`tasks/AP-0086/docs/`](tasks/AP-0086/docs/):
 - [`architecture.md`](tasks/AP-0086/docs/architecture.md) · [`database_schema.md`](tasks/AP-0086/docs/database_schema.md) · [`api_contracts.md`](tasks/AP-0086/docs/api_contracts.md)
 - [`decision_log.md`](tasks/AP-0086/docs/decision_log.md) · [`security.md`](tasks/AP-0086/docs/security.md) · [`risk_register.md`](tasks/AP-0086/docs/risk_register.md)
-- [`cost_and_performance.md`](tasks/AP-0086/docs/cost_and_performance.md) · [`testing_strategy.md`](tasks/AP-0086/docs/testing_strategy.md) · [`test_report.md`](tasks/AP-0086/docs/test_report.md)
+- [`cost_and_performance.md`](tasks/AP-0086/docs/cost_and_performance.md) · [`cloud_offload.md`](tasks/AP-0086/docs/cloud_offload.md) · [`testing_strategy.md`](tasks/AP-0086/docs/testing_strategy.md) · [`test_report.md`](tasks/AP-0086/docs/test_report.md)
 
 ---
 

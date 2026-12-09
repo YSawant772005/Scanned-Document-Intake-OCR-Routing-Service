@@ -48,21 +48,26 @@ Deeper PDF validation (xref/stream integrity, encrypted/password-protected rejec
    - Canonical `PENDING | INSPECTING | PROCESSING` job exists -> creates `WAITING_DEDUP` follower job (`coalesced=true`, `parent_job_id`), populated atomically when the parent reaches terminal state.
    - `?reprocess=true` -> bypasses dedup lookup and creates a fresh non-canonical job.
 
-### 1.2 `GET /api/v1/jobs/{job_id}`
+### 1.2 `GET /api/v1/jobs`
+- **Query Params**: `limit=20` (`1..100`), `offset=0` (`>=0`).
+- **Success (`200 OK`)**: `JobListResponse` (`items: JobSummaryItem[]`, `total`, `limit`, `offset`) scoped strictly to the authenticated `tenant_id`, ordered by `created_at DESC`.
+
+### 1.3 `GET /api/v1/jobs/{job_id}`
 - **Success (`200 OK`)**: `JobStatusResponse` (`job_id`, `document_id`, `status`, `total_pages`, `completed_pages`, `pending_pages`, `failed_pages`, `progress_percent`, `error_message`, `created_at`, `started_at`, `completed_at`).
 - **Errors**: `401` (bad auth), `404` (not found or owned by another tenant).
 
-### 1.3 `GET /api/v1/jobs/{job_id}/result`
+### 1.4 `GET /api/v1/jobs/{job_id}/result`
 - **Query Params**: `page=1` (`>=1`), `page_size=50` (`1..100`), `include_partial=false`.
 - **Success (`200 OK`)**: `JobResultResponse` when job is terminal (`COMPLETED`, `PARTIALLY_COMPLETED`, `FAILED`) or `PROCESSING` with `include_partial=true`.
 - **Errors**: `401`, `404`, `409` (results not ready yet).
 
-### 1.4 `POST /internal/v1/gpu/presign`
+### 1.5 `POST /internal/v1/gpu/presign`
 - **Headers**: `X-GPU-Signer-Token` (required).
 - **Body**: `GPUPresignRequest` (`worker_id`, `lease_seconds=300`, `items: [{page_id, image_storage_key}]`).
 - **Behavior**: Locks target `pages` rows `FOR UPDATE`, skips pages already `COMPLETED`, `FAILED`, or exceeding `MAX_GPU_RETRIES`, transitions `PENDING/RETRYING -> PROCESSING`, sets `worker_lease_expires_at`, inserts `ProcessingAttempt(STARTED, attempt_token)`, and mints fresh 300 s presigned S3 GET URLs via `_presign_client`.
 
-### 1.5 `GET /api/v1/health`, `GET /api/v1/ready`, `GET /metrics`
+### 1.6 `GET /api/v1/health`, `GET /api/v1/ready`, `GET /metrics` & `GET /workbench`
 - `/api/v1/health`: Public `200 OK` `{"status": "ok"}`.
 - `/api/v1/ready`: Public `200`/`503` returning `{"status": "ready"|"not_ready", "checks": {"database": bool, "redis": bool, "storage": bool}}`.
 - `/metrics`: Prometheus exposition format (refreshing `queue_depth` at most every 5 s with 0.5 s timeout). Strict low-cardinality labels only.
+- `/workbench` (and `/` redirect): Lightweight built-in 3D interactive testing & extraction inspection UI (`app/static/workbench.html`), plus read-only `/api/v1/workbench/samples` helper.

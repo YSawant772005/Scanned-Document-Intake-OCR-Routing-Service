@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import documents, health, internal, jobs
+from app.api import documents, health, internal, jobs, workbench
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AP0086Error
 from app.core.logging import configure_logging
@@ -111,6 +111,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(internal.router)
     app.include_router(health.router)
+    app.include_router(workbench.router)
 
     return app
 

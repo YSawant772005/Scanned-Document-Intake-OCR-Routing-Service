@@ -46,3 +46,23 @@ class JobResultResponse(BaseModel):
     total_items: int
     total_pages_pagination: int
     pages: list[PageResultItem]
+
+
+class JobSummaryItem(BaseModel):
+    job_id: UUID
+    document_id: UUID
+    filename: str
+    status: str
+    total_pages: int
+    completed_pages: int
+    failed_pages: int
+    progress_percent: float
+    created_at: datetime
+    completed_at: datetime | None = None
+
+
+class JobListResponse(BaseModel):
+    items: list[JobSummaryItem]
+    total: int
+    limit: int
+    offset: int
