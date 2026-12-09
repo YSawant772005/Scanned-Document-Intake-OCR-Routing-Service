@@ -11,11 +11,64 @@ from app.api.deps import get_current_tenant
 from app.core.exceptions import ConflictError, NotFoundError
 from app.database.models import Document, Job, Page
 from app.database.session import get_async_session
-from app.schemas.jobs import JobResultResponse, JobStatusResponse, PageResultItem
+from app.schemas.jobs import (
+    JobListResponse,
+    JobResultResponse,
+    JobStatusResponse,
+    JobSummaryItem,
+    PageResultItem,
+)
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["jobs"])
 
 _TERMINAL_JOB_STATUSES = frozenset({"COMPLETED", "PARTIALLY_COMPLETED", "FAILED"})
+
+
+@router.get("", response_model=JobListResponse)
+async def list_jobs(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    tenant_id: str = Depends(get_current_tenant),
+    session: AsyncSession = Depends(get_async_session),
+) -> JobListResponse:
+    total_res = await session.execute(
+        select(func.count()).select_from(Job).where(Job.tenant_id == tenant_id)
+    )
+    total = int(total_res.scalar_one())
+
+    rows_res = await session.execute(
+        select(Job, Document.filename)
+        .join(Document, Job.document_id == Document.document_id)
+        .where(Job.tenant_id == tenant_id)
+        .order_by(Job.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    items: list[JobSummaryItem] = []
+    for job, filename in rows_res.all():
+        if job.total_pages > 0:
+            done_pages = job.completed_pages + job.failed_pages
+            progress = round((done_pages / job.total_pages) * 100.0, 2)
+        elif job.status in _TERMINAL_JOB_STATUSES:
+            progress = 100.0
+        else:
+            progress = 0.0
+        items.append(
+            JobSummaryItem(
+                job_id=job.job_id,
+                document_id=job.document_id,
+                filename=filename,
+                status=job.status,
+                total_pages=job.total_pages,
+                completed_pages=job.completed_pages,
+                failed_pages=job.failed_pages,
+                progress_percent=progress,
+                created_at=job.created_at,
+                completed_at=job.completed_at,
+            )
+        )
+
+    return JobListResponse(items=items, total=total, limit=limit, offset=offset)
 
 
 @router.get("/{job_id}", response_model=JobStatusResponse)

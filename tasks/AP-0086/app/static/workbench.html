@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AP-0086 · 3D OCR Routing & Extraction Workbench</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(15, 23, 42, 0.78);
+      --surface-2: rgba(22, 33, 58, 0.88);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --rose: #f43f5e;
+      --shadow-3d: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.1), transparent 45%),
+        var(--bg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 90%);
+      z-index: 0;
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 22px 24px 48px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 22px;
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-3d);
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-cube {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      display: grid; place-items: center;
+      font-weight: 800; color: #05101e; letter-spacing: -0.04em;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      transform: perspective(400px) rotateY(-12deg) rotateX(8deg);
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .pill:hover { transform: translateY(-1px); border-color: var(--cyan); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .dot.err { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
+
+    /* 3D Stage */
+    .stage-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-3d);
+      margin-bottom: 20px;
+      perspective: 1400px;
+    }
+    .stage-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .stage-header h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
+    .stage-3d-wrap {
+      transform-style: preserve-3d;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .stage-3d-wrap.tilted {
+      transform: rotateX(8deg) rotateY(-4deg);
+    }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 0.25fr 1fr 0.25fr 1fr 0.35fr 1.4fr 0.25fr 1fr;
+      align-items: center;
+      gap: 8px;
+      transform-style: preserve-3d;
+    }
+    @media (max-width: 1120px) {
+      .pipeline-grid { grid-template-columns: 1fr; }
+      .connector { display: none; }
+    }
+    .node-3d {
+      position: relative;
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 13px 14px;
+      transform-style: preserve-3d;
+      transform: translateZ(14px);
+      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+    }
+    .node-3d:hover {
+      transform: translateZ(28px) translateY(-3px);
+      border-color: var(--cyan);
+    }
+    .node-3d.active {
+      border-color: var(--cyan);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.3), 0 18px 34px rgba(0, 0, 0, 0.55);
+      transform: translateZ(26px);
+    }
+    .node-3d.done {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.22), 0 14px 30px rgba(0, 0, 0, 0.45);
+    }
+    .node-tag {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--cyan); margin-bottom: 4px;
+    }
+    .node-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .node-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .node-stat {
+      margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11px; font-weight: 600; color: #e2e8f0;
+    }
+
+    .lanes-stack { display: grid; gap: 8px; transform-style: preserve-3d; }
+    .lane-mini {
+      padding: 8px 11px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-left: 4px solid var(--muted);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 11px;
+      transform: translateZ(18px);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .lane-mini.digital { border-left-color: var(--emerald); }
+    .lane-mini.scanned { border-left-color: var(--cyan); }
+    .lane-mini.uncertain { border-left-color: var(--amber); }
+    .lane-mini.blank { border-left-color: #64748b; }
+    .lane-mini.lit {
+      transform: translateZ(30px) scale(1.02);
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .connector {
+      height: 4px; border-radius: 4px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.45));
+      position: relative; overflow: hidden;
+    }
+    .connector.flowing::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, #fff, transparent);
+      animation: flow 1.1s linear infinite;
+    }
+    @keyframes flow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+    /* Main Workspace Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1040px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-3d);
+      margin-bottom: 20px;
+    }
+    .panel h3 { margin: 0 0 12px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+
+    label.lbl { display: block; font-size: 11px; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
+    input[type="text"], input[type="password"] {
+      width: 100%; padding: 9px 11px; border-radius: 10px;
+      border: 1px solid var(--border); background: rgba(7, 11, 20, 0.78);
+      color: var(--text); font-size: 13px; outline: none;
+    }
+    input:focus { border-color: var(--cyan); }
+
+    .dropzone {
+      margin-top: 12px;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 20px 14px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.55);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.08);
+      transform: translateY(-1px);
+    }
+    .dropzone strong { display: block; font-size: 13px; margin-bottom: 4px; }
+    .dropzone span { font-size: 11px; color: var(--muted); }
+
+    .row-opts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 15px; border-radius: 11px; border: none; cursor: pointer;
+      font-weight: 700; font-size: 13px; color: #04101d;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.85); color: var(--text);
+      border: 1px solid var(--border); box-shadow: none; padding: 7px 11px; font-size: 11px;
+    }
+
+    .sample-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      font-size: 11px; padding: 5px 9px; border-radius: 8px;
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--cyan); color: #fff; }
+
+    /* Efficiency KPIs */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+    }
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px;
+      transform: perspective(600px) translateZ(6px);
+    }
+    .kpi .k-lbl { font-size: 11px; color: var(--muted); }
+    .kpi .k-val { font-size: 22px; font-weight: 800; margin: 4px 0 2px; }
+    .kpi .k-sub { font-size: 11px; color: var(--cyan); }
+
+    /* 3D Stacked Page Cards */
+    .pages-deck {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+      perspective: 900px;
+    }
+    .page-card-3d {
+      min-width: 125px; flex: 1 1 130px; max-width: 185px;
+      padding: 10px 12px; border-radius: 12px; cursor: pointer;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
+      border-top: 4px solid var(--muted);
+      transform: rotateX(4deg) translateZ(6px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .page-card-3d:hover { transform: rotateX(0deg) translateZ(18px) translateY(-3px); }
+    .page-card-3d.selected {
+      border-color: var(--cyan);
+      box-shadow: 0 12px 26px rgba(56, 189, 248, 0.25);
+      transform: translateZ(20px) translateY(-2px);
+    }
+    .page-card-3d.DIGITAL { border-top-color: var(--emerald); }
+    .page-card-3d.SCANNED { border-top-color: var(--cyan); }
+    .page-card-3d.UNCERTAIN { border-top-color: var(--amber); }
+    .page-card-3d.BLANK { border-top-color: #64748b; }
+
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      text-transform: uppercase;
+    }
+    .b-DIGITAL { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .b-SCANNED { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+    .b-UNCERTAIN { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .b-BLANK { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab {
+      padding: 6px 11px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .tab.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--text); }
+
+    pre.codebox {
+      margin: 0; padding: 14px; border-radius: 12px;
+      background: #04070f; border: 1px solid rgba(148, 163, 184, 0.16);
+      color: #e2e8f0; font-family: Consolas, "Courier New", monospace;
+      font-size: 12px; line-height: 1.5; max-height: 300px; overflow: auto;
+      white-space: pre-wrap; word-break: break-word;
+    }
+
+    .jobs-list { max-height: 240px; overflow: auto; display: grid; gap: 8px; }
+    .job-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 9px 11px; border-radius: 10px; background: rgba(7, 11, 20, 0.65);
+      border: 1px solid var(--border); cursor: pointer; font-size: 12px;
+    }
+    .job-row:hover { border-color: var(--cyan); }
+    .muted { color: var(--muted); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-cube">AP86</div>
+        <div>
+          <h1>AP-0086 · 3D OCR Routing & Extraction Workbench</h1>
+          <p>Visualizes PyMuPDF vs. OCR routing, GPU savings, and extracted page provenance in real time · © Yash Sawant (@YSawant772005)</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="pill" id="readyPill" onclick="checkReadiness()">
+          <span class="dot" id="readyDot"></span>
+          <span id="readyText">Checking API...</span>
+        </button>
+        <button class="pill" id="tiltToggle" onclick="toggle3DTilt()">3D Perspective: ON</button>
+        <a class="pill" href="/docs" target="_blank">Swagger /docs</a>
+      </div>
+    </header>
+
+    <!-- Interactive 3D Pipeline Architecture Stage -->
+    <section class="stage-card" id="stageCard">
+      <div class="stage-header">
+        <h2>Interactive 3D Processing Pipeline (Live Telemetry)</h2>
+        <span class="muted" id="stageStatusText">Upload a PDF or click a sample below to watch live routing across workers.</span>
+      </div>
+      <div class="stage-3d-wrap tilted" id="stage3D">
+        <div class="pipeline-grid">
+          <div class="node-3d" id="nodeIntake">
+            <div class="node-tag">1 · FastAPI Intake</div>
+            <div class="node-title">Auth + Lua Admission</div>
+            <div class="node-sub">64KB stream · SHA-256 · %PDF- check</div>
+            <div class="node-stat" id="statIntake">Waiting</div>
+          </div>
+
+          <div class="connector" id="conn1"></div>
+
+          <div class="node-3d" id="nodeDurable">
+            <div class="node-tag">2 · Durable Core</div>
+            <div class="node-title">MinIO/S3 + Postgres Outbox</div>
+            <div class="node-sub">STAGING → ACTIVE → HTTP 202</div>
+            <div class="node-stat" id="statDurable">No active upload</div>
+          </div>
+
+          <div class="connector" id="conn2"></div>
+
+          <div class="node-3d" id="nodeInspect">
+            <div class="node-tag">3 · q.inspect</div>
+            <div class="node-title">PyMuPDF Page Classifier</div>
+            <div class="node-sub">Words · Alnum · BBox · Image ratio</div>
+            <div class="node-stat" id="statInspect">0 pages</div>
+          </div>
+
+          <div class="connector" id="conn3"></div>
+
+          <div class="lanes-stack" id="nodeLanes">
+            <div class="lane-mini digital" id="laneDigital">
+              <span><b>DIGITAL</b> → q.cpu (PyMuPDF)</span>
+              <strong id="cntDigital">0</strong>
+            </div>
+            <div class="lane-mini scanned" id="laneScanned">
+              <span><b>SCANNED</b> → q.gpu_ocr (OCR)</span>
+              <strong id="cntScanned">0</strong>
+            </div>
+            <div class="lane-mini uncertain" id="laneUncertain">
+              <span><b>UNCERTAIN</b> → Hybrid Merge</span>
+              <strong id="cntUncertain">0</strong>
+            </div>
+            <div class="lane-mini blank" id="laneBlank">
+              <span><b>BLANK</b> → Skipped (0 compute)</span>
+              <strong id="cntBlank">0</strong>
+            </div>
+          </div>
+
+          <div class="connector" id="conn4"></div>
+
+          <div class="node-3d" id="nodeResult">
+            <div class="node-tag">4 · q.persist</div>
+            <div class="node-title">Atomic Result & Cleanup</div>
+            <div class="node-sub">FOR UPDATE counts · PNG deleted</div>
+            <div class="node-stat" id="statResult">Ready</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="main-grid">
+      <!-- Left: Upload, Batch Queue, Recent Jobs -->
+      <div>
+        <section class="panel">
+          <h3>API Intake & Multi-PDF Tester</h3>
+          <label class="lbl" for="tokenInput">Bearer Token</label>
+          <input type="password" id="tokenInput" value="dev-token-ap0086" />
+
+          <label class="lbl" for="idemInput">Optional Idempotency-Key</label>
+          <input type="text" id="idemInput" placeholder="leave blank for auto or test retry replay" />
+
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+            <strong>Drop 1 or Multiple PDFs Here</strong>
+            <span>or click to select files (max 50 MiB each · tested batch-by-batch via POST /api/v1/documents)</span>
+            <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple style="display:none" />
+          </div>
+
+          <div class="row-opts">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="reprocessToggle" checked />
+              Force fresh run (<code>?reprocess=true</code>)
+            </label>
+            <button class="btn" id="uploadBtn" onclick="uploadSelectedFiles()" disabled>Upload & Trace</button>
+          </div>
+
+          <label class="lbl" style="margin-top:14px;">1-Click Sample PDFs (from sample_data/)</label>
+          <div class="sample-chips" id="sampleChips">
+            <span class="muted">Loading samples...</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>
+            <span>Recent Tenant Jobs</span>
+            <button class="btn-ghost btn" onclick="refreshJobsList()">Refresh</button>
+          </h3>
+          <div class="jobs-list" id="jobsList">
+            <div class="muted">No jobs loaded yet.</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h3>Live API Request & Response Trace</h3>
+          <pre class="codebox" id="apiTraceBox">Ready. Select a PDF or sample to execute POST /api/v1/documents.</pre>
+        </section>
+      </div>
+
+      <!-- Right: Efficiency Proof & Page-Level Extraction Viewer -->
+      <div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="k-lbl">GPU / OCR Avoided</div>
+            <div class="k-val" id="kpiAvoided">—</div>
+            <div class="k-sub" id="kpiAvoidedSub">DIGITAL + BLANK share</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">CPU vs OCR Time</div>
+            <div class="k-val" id="kpiTime">—</div>
+            <div class="k-sub" id="kpiTimeSub">Measured per-page ms</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">Avg OCR Confidence</div>
+            <div class="k-val" id="kpiConf">—</div>
+            <div class="k-sub" id="kpiDeviceSub">Device: —</div>
+          </div>
+          <div class="kpi">
+            <div class="k-lbl">Current Job Status</div>
+            <div class="k-val" id="kpiStatus" style="font-size:18px;">IDLE</div>
+            <div class="k-sub" id="kpiJobId">—</div>
+          </div>
+        </div>
+
+        <section class="panel">
+          <h3>
+            <span id="deckTitle">Page Routing & Extraction Deck</span>
+            <span class="muted" id="deckMeta">Select a completed job to inspect every page</span>
+          </h3>
+          <div class="pages-deck" id="pagesDeck">
+            <div class="muted">No pages inspected yet.</div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab active" onclick="setTab('merged', this)">Extracted Text</button>
+            <button class="tab" onclick="setTab('embedded', this)">Raw Embedded (CPU)</button>
+            <button class="tab" onclick="setTab('ocr', this)">Raw OCR Output</button>
+            <button class="tab" onclick="setTab('meta', this)">Audit Metadata JSON</button>
+          </div>
+          <pre class="codebox" id="pageContentBox">Select a page card above to inspect its extracted text, routing classification, execution device, and provenance metadata.</pre>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedFiles = [];
+    let currentJobPages = [];
+    let selectedPageIndex = 0;
+    let activeTab = "merged";
+    let tiltEnabled = true;
+
+    const stageCard = document.getElementById("stageCard");
+    const stage3D = document.getElementById("stage3D");
+    stageCard.addEventListener("mousemove", (e) => {
+      if (!tiltEnabled) return;
+      const r = stageCard.getBoundingClientRect();
+      const dx = ((e.clientX - r.left) / r.width - 0.5) * 8;
+      const dy = ((e.clientY - r.top) / r.height - 0.5) * -6;
+      stage3D.style.transform = `rotateX(${dy.toFixed(2)}deg) rotateY(${dx.toFixed(2)}deg)`;
+    });
+    stageCard.addEventListener("mouseleave", () => {
+      if (tiltEnabled) stage3D.style.transform = "rotateX(8deg) rotateY(-4deg)";
+    });
+
+    function toggle3DTilt() {
+      tiltEnabled = !tiltEnabled;
+      document.getElementById("tiltToggle").textContent = `3D Perspective: ${tiltEnabled ? "ON" : "OFF"}`;
+      stage3D.style.transform = tiltEnabled ? "rotateX(8deg) rotateY(-4deg)" : "none";
+    }
+
+    function authHeaders() {
+      const tok = document.getElementById("tokenInput").value.trim();
+      return tok ? { Authorization: `Bearer ${tok}` } : {};
+    }
+
+    async function checkReadiness() {
+      const dot = document.getElementById("readyDot");
+      const txt = document.getElementById("readyText");
+      try {
+        const res = await fetch("/api/v1/ready");
+        const data = await res.json();
+        const ok = res.ok && data.status === "ready";
+        dot.className = "dot " + (ok ? "ok" : "err");
+        txt.textContent = ok
+          ? "Ready · PG + Redis + S3"
+          : `Degraded (${Object.entries(data.checks || {}).filter(([,v]) => !v).map(([k]) => k).join(", ")})`;
+      } catch {
+        dot.className = "dot err";
+        txt.textContent = "API Unreachable";
+      }
+    }
+
+    async function loadSamples() {
+      const container = document.getElementById("sampleChips");
+      try {
+        const res = await fetch("/api/v1/workbench/samples");
+        const data = await res.json();
+        const samples = data.samples || [];
+        if (!samples.length) {
+          container.innerHTML = '<span class="muted">Drop any local PDF above to test.</span>';
+          return;
+        }
+        container.innerHTML = "";
+        for (const s of samples) {
+          const btn = document.createElement("button");
+          btn.className = "chip";
+          btn.textContent = `${s.filename} (${Math.max(1, Math.round(s.size_bytes / 1024))} KB)`;
+          btn.onclick = () => runSamplePdf(s.filename);
+          container.appendChild(btn);
+        }
+      } catch {
+        container.innerHTML = '<span class="muted">Drop any local PDF above to test.</span>';
+      }
+    }
+
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("drag");
+      setFiles(Array.from(e.dataTransfer.files || []));
+    });
+    fileInput.addEventListener("change", () => setFiles(Array.from(fileInput.files || [])));
+
+    function setFiles(files) {
+      selectedFiles = files.filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+      const btn = document.getElementById("uploadBtn");
+      btn.disabled = selectedFiles.length === 0;
+      btn.textContent = selectedFiles.length > 1
+        ? `Upload ${selectedFiles.length} PDFs`
+        : "Upload & Trace";
+      if (selectedFiles.length) {
+        document.getElementById("stageStatusText").textContent = `Ready to upload ${selectedFiles.map((f) => f.name).join(", ")}`;
+      }
+    }
+
+    async function runSamplePdf(filename) {
+      const trace = document.getElementById("apiTraceBox");
+      trace.textContent = `Fetching built-in sample ${filename}...`;
+      const res = await fetch(`/api/v1/workbench/samples/${encodeURIComponent(filename)}`);
+      if (!res.ok) {
+        trace.textContent = `Failed to load sample ${filename}: HTTP ${res.status}`;
+        return;
+      }
+      const blob = await res.blob();
+      const file = new File([blob], filename, { type: "application/pdf" });
+      await processBatch([file]);
+    }
+
+    async function uploadSelectedFiles() {
+      if (!selectedFiles.length) return;
+      await processBatch(selectedFiles);
+    }
+
+    function setPipelineVisual(phase, info = {}) {
+      const nodes = ["nodeIntake", "nodeDurable", "nodeInspect", "nodeResult"];
+      const conns = ["conn1", "conn2", "conn3", "conn4"];
+      nodes.forEach((id) => document.getElementById(id).classList.remove("active", "done"));
+      conns.forEach((id) => document.getElementById(id).classList.remove("flowing"));
+      ["laneDigital", "laneScanned", "laneUncertain", "laneBlank"].forEach((id) =>
+        document.getElementById(id).classList.remove("lit")
+      );
+
+      if (phase === "uploading") {
+        document.getElementById("nodeIntake").classList.add("active");
+        document.getElementById("conn1").classList.add("flowing");
+        document.getElementById("statIntake").textContent = "Streaming & hashing...";
+      } else if (phase === "accepted") {
+        document.getElementById("nodeIntake").classList.add("done");
+        document.getElementById("nodeDurable").classList.add("done");
+        document.getElementById("nodeInspect").classList.add("active");
+        document.getElementById("conn2").classList.add("flowing");
+        document.getElementById("statIntake").textContent = "HTTP 202 Accepted";
+        document.getElementById("statDurable").textContent = info.deduplicated ? "Cache Reused" : "Committed + Outbox";
+      } else if (phase === "processing") {
+        ["nodeIntake", "nodeDurable", "nodeInspect"].forEach((id) => document.getElementById(id).classList.add("done"));
+        document.getElementById("conn3").classList.add("flowing");
+        document.getElementById("conn4").classList.add("flowing");
+        document.getElementById("nodeResult").classList.add("active");
+        document.getElementById("statInspect").textContent = `${info.total_pages || 0} pages queued`;
+      } else if (phase === "terminal") {
+        nodes.forEach((id) => document.getElementById(id).classList.add("done"));
+        document.getElementById("statResult").textContent = `${info.status} (${info.completed_pages}/${info.total_pages})`;
+      }
+    }
+
+    async function processBatch(files) {
+      const btn = document.getElementById("uploadBtn");
+      btn.disabled = true;
+      let lastJobId = null;
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        setPipelineVisual("uploading");
+        const reprocess = document.getElementById("reprocessToggle").checked;
+        const idem = document.getElementById("idemInput").value.trim();
+        const form = new FormData();
+        form.append("file", f);
+
+        const headers = authHeaders();
+        if (idem && files.length === 1) headers["Idempotency-Key"] = idem;
+
+        const url = `/api/v1/documents?reprocess=${reprocess}`;
+        const t0 = performance.now();
+        const res = await fetch(url, { method: "POST", headers, body: form });
+        const dt = Math.round(performance.now() - t0);
+        const body = await res.json().catch(() => ({}));
+
+        document.getElementById("apiTraceBox").textContent =
+          `POST ${url} (${f.name}) -> HTTP ${res.status} (${dt} ms)\n` +
+          `curl.exe -X POST "http://localhost:8088${url}" -H "Authorization: Bearer <token>" -F "file=@${f.name}"\n\n` +
+          JSON.stringify(body, null, 2);
+
+        if (res.status === 202 && body.job_id) {
+          lastJobId = body.job_id;
+          setPipelineVisual("accepted", body);
+          document.getElementById("stageStatusText").textContent =
+            `Uploaded ${i + 1}/${files.length}: ${f.name} -> job ${body.job_id}`;
+        } else {
+          document.getElementById("stageStatusText").textContent =
+            `Rejected (${res.status}): ${body.detail || JSON.stringify(body)}`;
+          break;
+        }
+      }
+
+      btn.disabled = selectedFiles.length === 0;
+      await refreshJobsList();
+      if (lastJobId) await pollAndDisplayJob(lastJobId);
+    }
+
+    async function pollAndDisplayJob(jobId) {
+      document.getElementById("kpiJobId").textContent = jobId.slice(0, 8) + "...";
+      for (let attempt = 0; attempt < 90; attempt++) {
+        const res = await fetch(`/api/v1/jobs/${jobId}`, { headers: authHeaders() });
+        if (!res.ok) break;
+        const st = await res.json();
+        document.getElementById("kpiStatus").textContent = st.status;
+        document.getElementById("statInspect").textContent = `${st.total_pages} pages (${st.progress_percent}%)`;
+
+        if (["COMPLETED", "PARTIALLY_COMPLETED", "FAILED"].includes(st.status)) {
+          setPipelineVisual("terminal", st);
+          await loadJobResult(jobId, st);
+          await refreshJobsList();
+          return;
+        }
+        setPipelineVisual("processing", st);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+
+    async function loadJobResult(jobId, statusObj = null) {
+      const res = await fetch(`/api/v1/jobs/${jobId}/result?page=1&page_size=100&include_partial=true`, {
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("pageContentBox").textContent = JSON.stringify(data, null, 2);
+        return;
+      }
+
+      currentJobPages = data.pages || [];
+      selectedPageIndex = 0;
+
+      // Calculate real observed efficiency metrics
+      const counts = { DIGITAL: 0, SCANNED: 0, UNCERTAIN: 0, BLANK: 0 };
+      let cpuMs = 0, ocrMs = 0, confSum = 0, confN = 0;
+      const devices = new Set();
+
+      for (const p of currentJobPages) {
+        counts[p.classification] = (counts[p.classification] || 0) + 1;
+        if (p.execution_device && p.execution_device !== "none") devices.add(p.execution_device);
+        const ms = p.processing_duration_ms || 0;
+        if (p.extraction_method === "CPU_PYMUPDF") cpuMs += ms;
+        else if (p.extraction_method !== "SKIPPED_BLANK") ocrMs += ms;
+        if (typeof p.confidence_score === "number") {
+          confSum += p.confidence_score;
+          confN += 1;
+        }
+      }
+
+      document.getElementById("cntDigital").textContent = counts.DIGITAL;
+      document.getElementById("cntScanned").textContent = counts.SCANNED;
+      document.getElementById("cntUncertain").textContent = counts.UNCERTAIN;
+      document.getElementById("cntBlank").textContent = counts.BLANK;
+
+      if (counts.DIGITAL > 0) document.getElementById("laneDigital").classList.add("lit");
+      if (counts.SCANNED > 0) document.getElementById("laneScanned").classList.add("lit");
+      if (counts.UNCERTAIN > 0) document.getElementById("laneUncertain").classList.add("lit");
+      if (counts.BLANK > 0) document.getElementById("laneBlank").classList.add("lit");
+
+      const total = currentJobPages.length || 1;
+      const avoidedPct = (((counts.DIGITAL + counts.BLANK) / total) * 100).toFixed(1);
+      document.getElementById("kpiAvoided").textContent = `${avoidedPct}%`;
+      document.getElementById("kpiAvoidedSub").textContent =
+        `${counts.DIGITAL + counts.BLANK}/${currentJobPages.length} pages skipped OCR`;
+      document.getElementById("kpiTime").textContent = `${cpuMs} / ${ocrMs} ms`;
+      document.getElementById("kpiTimeSub").textContent = "CPU extract vs. OCR vision";
+      document.getElementById("kpiConf").textContent = confN ? `${((confSum / confN) * 100).toFixed(1)}%` : "100% (Digital)";
+      document.getElementById("kpiDeviceSub").textContent = `Device: ${devices.size ? Array.from(devices).join(", ") : "none"}`;
+      document.getElementById("kpiStatus").textContent = data.status;
+      document.getElementById("kpiJobId").textContent = data.filename;
+      document.getElementById("deckTitle").textContent = `Extracted Pages — ${data.filename}`;
+      document.getElementById("deckMeta").textContent = `${data.total_items} pages · ${data.status}`;
+      document.getElementById("stageStatusText").textContent =
+        `Completed ${data.filename}: ${avoidedPct}% pages avoided OCR (${counts.DIGITAL} digital, ${counts.BLANK} blank, ${counts.SCANNED} scanned, ${counts.UNCERTAIN} hybrid)`;
+
+      setPipelineVisual("terminal", statusObj || {
+        status: data.status,
+        total_pages: data.total_pages,
+        completed_pages: currentJobPages.filter((p) => p.status === "COMPLETED").length,
+      });
+
+      renderPagesDeck();
+      renderSelectedPage();
+    }
+
+    function renderPagesDeck() {
+      const deck = document.getElementById("pagesDeck");
+      if (!currentJobPages.length) {
+        deck.innerHTML = '<div class="muted">No page records found (e.g. validation failed during inspection).</div>';
+        return;
+      }
+      deck.innerHTML = "";
+      currentJobPages.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = `page-card-3d ${p.classification} ${idx === selectedPageIndex ? "selected" : ""}`;
+        card.onclick = () => { selectedPageIndex = idx; renderPagesDeck(); renderSelectedPage(); };
+        const chars = (p.extracted_text || "").length;
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>Page ${p.page_number}</strong>
+            <span class="badge b-${p.classification}">${p.classification}</span>
+          </div>
+          <div class="muted">${p.extraction_method || p.status}</div>
+          <div class="muted">${p.execution_device} · ${p.processing_duration_ms ?? 0} ms · ${chars} chars</div>
+        `;
+        deck.appendChild(card);
+      });
+    }
+
+    function setTab(tab, el) {
+      activeTab = tab;
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      el.classList.add("active");
+      renderSelectedPage();
+    }
+
+    function renderSelectedPage() {
+      const box = document.getElementById("pageContentBox");
+      if (!currentJobPages.length) {
+        box.textContent = "No page data available.";
+        return;
+      }
+      const p = currentJobPages[selectedPageIndex];
+      const meta = p.extraction_metadata || {};
+      if (activeTab === "merged") {
+        box.textContent = p.extracted_text || (p.classification === "BLANK" ? "[BLANK PAGE — Skipped with 0 compute]" : (p.error_message || "[No text extracted]"));
+      } else if (activeTab === "embedded") {
+        box.textContent = meta.embedded_text ?? (p.extraction_method === "CPU_PYMUPDF" ? p.extracted_text : "[No raw embedded text recorded for this page]");
+      } else if (activeTab === "ocr") {
+        box.textContent = meta.ocr_text ?? (p.extraction_method?.includes("OCR") ? p.extracted_text : "[OCR was not needed for this page]");
+      } else {
+        box.textContent = JSON.stringify(p, null, 2);
+      }
+    }
+
+    async function refreshJobsList() {
+      const list = document.getElementById("jobsList");
+      try {
+        const res = await fetch("/api/v1/jobs?limit=15", { headers: authHeaders() });
+        if (!res.ok) {
+          list.innerHTML = `<div class="muted">Auth required or unavailable (HTTP ${res.status})</div>`;
+          return;
+        }
+        const data = await res.json();
+        const items = data.items || [];
+        if (!items.length) {
+          list.innerHTML = '<div class="muted">No jobs submitted yet for this token.</div>';
+          return;
+        }
+        list.innerHTML = "";
+        for (const j of items) {
+          const row = document.createElement("div");
+          row.className = "job-row";
+          row.onclick = () => pollAndDisplayJob(j.job_id);
+          row.innerHTML = `
+            <div>
+              <strong>${j.filename}</strong>
+              <div class="muted">${j.job_id.slice(0, 8)}… · ${j.completed_pages}/${j.total_pages} pages</div>
+            </div>
+            <span class="badge b-${j.status === "COMPLETED" ? "DIGITAL" : j.status === "FAILED" ? "UNCERTAIN" : "SCANNED"}">${j.status}</span>
+          `;
+          list.appendChild(row);
+        }
+      } catch {
+        list.innerHTML = '<div class="muted">Unable to load jobs.</div>';
+      }
+    }
+
+    checkReadiness();
+    loadSamples();
+    refreshJobsList();
+    setInterval(checkReadiness, 15000);
+  </script>
+</body>
+</html>

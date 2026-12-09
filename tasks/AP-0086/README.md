@@ -33,6 +33,10 @@ The service ingests PDF uploads via multi-replica FastAPI instances behind Nginx
 ## Verified Benchmarks & Live API Showcase
 
 <p align="center">
+  <img src="docs/assets/workbench_3d.png" alt="AP-0086 Interactive 3D Testing & Extraction Workbench" width="100%" />
+</p>
+
+<p align="center">
   <img src="docs/assets/benchmark_results.png" alt="AP-0086 Empirical Verification & Benchmark Summary" width="100%" />
 </p>
 
@@ -89,13 +93,30 @@ flowchart TB
 
 ---
 
-## Quickstart: Mode A (Local Docker Compose)
+## Quickstart: Terminal Lite Mode (Recommended Low-Load Local Setup)
+
+To avoid running 14 heavy Docker containers locally, **Terminal Lite Mode** runs only 4 tiny infra containers (`docker-compose.lite.yml`: Postgres, PgBouncer, Redis, MinIO) while FastAPI, the CPU+Beat worker, and the isolated OCR worker run natively inside `.venv`:
+
+```powershell
+cd tasks/AP-0086
+.\scripts\run_terminal_lite.ps1
+# Open the interactive 3D Testing & Extraction Workbench:
+#   http://127.0.0.1:8088/workbench
+# Stop everything cleanly:
+.\scripts\stop_terminal_lite.ps1
+```
+
+For **zero local Docker containers** using free-tier cloud services (Neon Postgres + Upstash Redis + Cloudflare R2), see [Cloud Offload Guide](docs/cloud_offload.md) and [`.env.cloud.example`](.env.cloud.example).
+
+---
+
+## Quickstart: Mode A (Full Local Docker Compose)
 
 Mode A runs the full multi-replica API, Nginx, PostgreSQL 16, PgBouncer, Redis (AOF + ACLs), MinIO, CPU workers (`inspect`, `cpu`, `persist`, `beat`), local CPU OCR fallback (`worker-ocr-fallback` using `rapidocr`), Prometheus, and Grafana.
 
 ### Prerequisites
 - Docker Desktop / Docker Engine with `docker compose`
-- Python 3.11+ (for local unit tests, scripts, and Locust)
+- Python 3.11+ (for Terminal Lite mode, unit tests, scripts, and Locust)
 
 ### 1. Start the Stack
 ```powershell
@@ -106,7 +127,8 @@ docker compose up -d --build
 
 Exposed host ports (`docker-compose.yml`):
 - Nginx API Gateway: `http://localhost:8088` (`NGINX_HOST_PORT=8088` to avoid Windows System `PID 4` conflict on `8080`)
-- Swagger / OpenAPI UI: `http://localhost:8088/docs`
+- **3D Testing Workbench**: `http://localhost:8088/workbench`
+- **Swagger / OpenAPI UI**: `http://localhost:8088/docs`
 - PostgreSQL 16 (direct): `localhost:15432`
 - PgBouncer: `localhost:16432`
 - Redis 7.4: `localhost:6379` (`app_user` / `app_redis_pass`)
@@ -155,8 +177,10 @@ The bootstrap script explicitly unsets any `DATABASE_*` / `S3_*` credentials, au
 | Method & Path | Auth | Success | Description |
 |---|---|---|---|
 | `POST /api/v1/documents` | Bearer | `202` | Streams PDF in 64 KB chunks, checks `%PDF-` + size (`<= 50 MiB`) + admission control, deduplicates/coalesces SHA-256, commits `ACTIVE` + `PENDING` job + `OutboxEvent`. |
+| `GET /api/v1/jobs` | Bearer | `200` | Paginated list of recent jobs owned by the authenticated tenant. |
 | `GET /api/v1/jobs/{job_id}` | Bearer (owner) | `200` | Returns job status, page counts, progress %, and timestamps (`404` if missing or wrong tenant). |
 | `GET /api/v1/jobs/{job_id}/result` | Bearer (owner) | `200` | Paginated (`page`, `page_size<=100`, `include_partial`) ordered page results with `classification`, `extraction_method`, `execution_device`, and `extraction_metadata`. |
+| `GET /workbench` | Public UI | `200` | Interactive 3D pipeline & extraction inspection workbench (uploads PDFs with your Bearer token). |
 | `POST /internal/v1/gpu/presign` | `X-GPU-Signer-Token` | `200` | Claims/extends DB page lease, skips `COMPLETED`/`FAILED` pages, issues `attempt_token` + fresh 300 s presigned S3 GET URL. |
 | `GET /api/v1/health` | Public | `200` | Process liveness (`{"status": "ok"}`). |
 | `GET /api/v1/ready` | Public | `200` / `503` | Verifies DB, Redis, and MinIO/S3 connectivity (2 s timeouts). |
