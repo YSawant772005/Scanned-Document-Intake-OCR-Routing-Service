@@ -93,6 +93,27 @@ flowchart TB
 
 ---
 
+## Architectural Decision Log (Key Trade-Offs & Justifications)
+
+Full 15-comparison rationale & recovery notes also live in [`docs/decision_log.md`](docs/decision_log.md):
+
+| # | Decision / Comparison | Chosen Option | Why It Fits AP-0086 & Trade-Offs |
+|---|---|---|---|
+| 1 | **Single vs. Multi API Replicas** | **2+ stateless FastAPI replicas behind Nginx** | Eliminates single-API SPOF (`test_kill_api1_mid_requests` passes with 0 lost jobs) with no shared local disk state; easily scales horizontally via `API_REPLICA_COUNT`. |
+| 2 | **Nginx vs. Managed Load Balancer** | **Nginx (`least_conn`, passive checks) locally** / Managed ALB in cloud | Zero-cost local L7 proxy with `proxy_request_buffering off` so 50 MiB uploads stream once without double disk buffering; trade-off: OSS Nginx uses passive checks (`max_fails=3`) + `/api/v1/ready` instead of active health polling. |
+| 3 | **Local Disk vs. Object Storage** | **MinIO/S3 (prod/Mode A+B)** + `LocalStorageBackend` (unit tests) | Required for stateless multi-API replicas and remote GPU workers fetching 300 s presigned GET URLs without DB/S3 keys. |
+| 4 | **Single Postgres vs. Primary/Standby** | **Postgres 16 + PgBouncer** (local) / Managed Multi-AZ + PITR (prod) | Avoids brittle DIY Patroni clusters locally while preserving `pg_dump`/restore parity (`scripts/verify_backup_restore.py`); replication alone is never treated as backup. |
+| 5 | **Redis + Celery vs. RabbitMQ + Celery** | **Redis 7.4 (AOF `everysec` + ACLs) + Celery** | Serves both atomic Lua admission/rate-limiting (`429`/`503`) and separate Celery queues; PostgreSQL transactional `outbox_events` + lease reconciler recovers lost Redis tasks. |
+| 6 | **Combined vs. Separate Workers** | **Separate CPU (`q.inspect`, `q.cpu`, `q.persist`) & GPU (`q.gpu_ocr`)** | Prevents heavyweight OCR runtime/VRAM contention from blocking fast PyMuPDF extraction and enforces Rule 4 zero DB credentials on GPU workers. |
+| 7 | **Fixed Pools vs. Autoscaling** | **Configurable fixed pools (`v1`) + Prometheus gauges** | Bounds PgBouncer connections (`54–84` backend slots) and memory deterministically; `queue_depth` exports enable KEDA/ASG scaling plus Mode B idle GPU shutdown. |
+| 8 | **Single vs. Multi GPU Workers** | **1 bounded GPU worker (`c=1`, `GPU_BATCH_SIZE=6`) + OOM halving** | Prevents VRAM thrashing on single 8–16 GB GPUs; horizontally scalable by adding GPU nodes to `q.gpu_ocr`. |
+| 9 | **Page-Level vs. Chunked Tasks** | **Bounded chunks (`CPU_CHUNK_SIZE=20`, `GPU_BATCH_SIZE=6`) + per-page DB checkpoints** | Avoids Redis fan-out storms on 500-page PDFs while keeping page-level retries, partial completion (`PARTIALLY_COMPLETED`), and idempotency. |
+| 10 | **Local CPU OCR vs. Remote CUDA (`Mode B`)** | **Explicit `Mode A` (`RapidOCR` `cpu`) + `Mode B` (`PaddleOCR` `cuda:0`)** | Keeps local Windows dev working cleanly without faking GPU metrics, while attaching ephemeral remote CUDA VMs over SSH/WireGuard when bursts arrive. |
+| 11 | **Uncertain/Mixed Page Strategy** | **Dual-source `HYBRID_MERGE` preserving raw text & OCR bboxes** | Never silently discards embedded vector text or scanned table OCR on hybrid/broken-font pages; stores full provenance in `extraction_metadata` JSONB. |
+| 12 | **Webhook Delivery Safety** | **SSRF-guarded `webhook_url` + Outbox task on `q.maintenance`** | Validates HTTPS + public IP/DNS resolution both upfront (`422`) and at delivery time with `follow_redirects=False` and bounded retries. |
+
+---
+
 ## Quickstart: Terminal Lite Mode (Recommended Low-Load Local Setup)
 
 To avoid running 14 heavy Docker containers locally, **Terminal Lite Mode** runs only 4 tiny infra containers (`docker-compose.lite.yml`: Postgres, PgBouncer, Redis, MinIO) while FastAPI, the CPU+Beat worker, and the isolated OCR worker run natively inside `.venv`:
@@ -231,8 +252,8 @@ tasks/AP-0086/
 │   └── workers/              # Role-scoped Celery app, inspect/cpu/gpu/persist/maintenance tasks, finalizer
 ├── deploy/                   # Nginx, PgBouncer, Postgres init, Redis ACLs, Prometheus, Grafana
 ├── docs/                     # Architecture, assets/, schema, API contracts, decision log, security, risks, perf, test report
-├── sample_data/              # Generated synthetic evaluation PDFs + manifest.json
-├── sample_outputs/           # Measured evaluation output (accuracy_report.json)
+│   ├── sample_data/              # Generated synthetic evaluation PDFs + manifest.json
+│   ├── sample_outputs/           # Measured evaluation (accuracy_report.json) & 07_mixed_packet_sample_output.{json,txt}
 ├── scripts/                  # Dataset generator, accuracy & GPU batch benchmarks, backup/restore verifier, bootstrap
 ├── tests/                    # unit/, integration/, recovery/, load/locustfile.py
 ├── Dockerfile
