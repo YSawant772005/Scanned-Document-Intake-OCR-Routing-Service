@@ -1,0 +1,197 @@
+{
+  "filename": "07_mixed_packet.pdf",
+  "status": "COMPLETED",
+  "total_pages": 4,
+  "ocr_dpi": 300,
+  "pages": [
+    {
+      "page_number": 1,
+      "classification": "DIGITAL",
+      "extraction_method": "CPU_PYMUPDF",
+      "execution_device": "cpu",
+      "status": "COMPLETED",
+      "extracted_text": "QUARTERLY OPERATIONS BRIEF\nDepartment: Document Intake Pipeline\nQuarter: First Quarter 2026\nTarget SLA: Under Five Seconds Per Page",
+      "extraction_metadata": {
+        "embedded_segments_count": 4
+      },
+      "confidence_score": 1.0,
+      "processing_duration_ms": 2
+    },
+    {
+      "page_number": 2,
+      "classification": "SCANNED",
+      "extraction_method": "CPU_OCR_FALLBACK",
+      "execution_device": "cpu",
+      "status": "COMPLETED",
+      "extracted_text": "SIGNEDARCHIVECOVER SHEET\nArchive B0x: BOX-2026-19\nCustodian: Meera Kulkarni",
+      "extraction_metadata": {
+        "preprocess": {
+          "preprocessed": true,
+          "coarse_rotation_deg": 0,
+          "skew_deg": 0.0,
+          "contrast_std": 15.9392
+        },
+        "segments_count": 3
+      },
+      "confidence_score": 0.978057,
+      "processing_duration_ms": 4745
+    },
+    {
+      "page_number": 3,
+      "classification": "BLANK",
+      "extraction_method": "SKIPPED_BLANK",
+      "execution_device": "none",
+      "status": "COMPLETED",
+      "extracted_text": null,
+      "extraction_metadata": {
+        "reason": "blank_page_skipped"
+      },
+      "confidence_score": null
+    },
+    {
+      "page_number": 4,
+      "classification": "UNCERTAIN",
+      "extraction_method": "HYBRID_MERGE",
+      "execution_device": "cpu",
+      "status": "COMPLETED",
+      "extracted_text": "VENDOR REGISTRATION SUMMARY\nVendor Identifier: VND-4021\nTax Classification: Registered\nSCANNEDBANKVERIFICATION\nBranch Code: HDFC-0042\nVerification Outcome: Matched",
+      "extraction_metadata": {
+        "embedded_text": "VENDOR REGISTRATION SUMMARY\nVendor Identifier: VND-4021\nTax Classification: Registered",
+        "ocr_text": "VENDORREGISTRATIONSUMMARY\nVendor Identifier: VND-4021\nTax Classification: Registered\nSCANNEDBANKVERIFICATION\nBranch Code: HDFC-0042\nVerification Outcome: Matched",
+        "embedded_segments": [
+          {
+            "text": "VENDOR REGISTRATION SUMMARY",
+            "bbox": [
+              72.0,
+              62.123046875,
+              299.4740295410156,
+              75.123046875
+            ],
+            "source": "embedded"
+          },
+          {
+            "text": "Vendor Identifier: VND-4021",
+            "bbox": [
+              72.0,
+              86.123046875,
+              256.2879943847656,
+              99.123046875
+            ],
+            "source": "embedded"
+          },
+          {
+            "text": "Tax Classification: Registered",
+            "bbox": [
+              72.0,
+              110.123046875,
+              264.64697265625,
+              123.123046875
+            ],
+            "source": "embedded"
+          }
+        ],
+        "ocr_segments": [
+          {
+            "text": "VENDORREGISTRATIONSUMMARY",
+            "bbox": [
+              300.48828125,
+              257.8125,
+              1248.4375,
+              307.7117004394531
+            ],
+            "confidence": 0.9932846140861511,
+            "source": "ocr"
+          },
+          {
+            "text": "Vendor Identifier: VND-4021",
+            "bbox": [
+              298.828125,
+              355.94757080078125,
+              1065.8203125,
+              410.8367004394531
+            ],
+            "confidence": 0.9804300665855408,
+            "source": "ocr"
+          },
+          {
+            "text": "Tax Classification: Registered",
+            "bbox": [
+              293.84765625,
+              450.75604248046875,
+              1102.34375,
+              515.625
+            ],
+            "confidence": 0.9992684543132782,
+            "source": "ocr"
+          },
+          {
+            "text": "SCANNEDBANKVERIFICATION",
+            "bbox": [
+              358.59375,
+              1307.35888671875,
+              1245.1171875,
+              1367.2379150390625
+            ],
+            "confidence": 0.9858223847720934,
+            "source": "ocr"
+          },
+          {
+            "text": "Branch Code: HDFC-0042",
+            "bbox": [
+              358.59375,
+              1442.086669921875,
+              1094.04296875,
+              1506.9556884765625
+            ],
+            "confidence": 0.9894986125555906,
+            "source": "ocr"
+          },
+          {
+            "text": "Verification Outcome: Matched",
+            "bbox": [
+              351.953125,
+              1578.4779052734375,
+              1255.078125,
+              1643.3468017578125
+            ],
+            "confidence": 0.9983728425256138,
+            "source": "ocr"
+          }
+        ],
+        "overlap_flags": [
+          {
+            "ocr_index": 0,
+            "embedded_index": 0,
+            "iou": 0.8843,
+            "containment": 0.9786,
+            "overlap_detected": true,
+            "ocr_text": "VENDORREGISTRATIONSUMMARY",
+            "embedded_text": "VENDOR REGISTRATION SUMMARY"
+          },
+          {
+            "ocr_index": 1,
+            "embedded_index": 1,
+            "iou": 0.9074,
+            "containment": 0.9573,
+            "overlap_detected": true,
+            "ocr_text": "Vendor Identifier: VND-4021",
+            "embedded_text": "Vendor Identifier: VND-4021"
+          },
+          {
+            "ocr_index": 2,
+            "embedded_index": 2,
+            "iou": 0.8284,
+            "containment": 0.9996,
+            "overlap_detected": true,
+            "ocr_text": "Tax Classification: Registered",
+            "embedded_text": "Tax Classification: Registered"
+          }
+        ],
+        "overlap_detected": true,
+        "merge_strategy": "reading_order_hybrid"
+      },
+      "confidence_score": 0.991113,
+      "processing_duration_ms": 5411
+    }
+  ]
+}

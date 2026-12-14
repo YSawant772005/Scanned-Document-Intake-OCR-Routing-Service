@@ -27,5 +27,7 @@ sample_data/manifest.json
 sample_outputs/*
 !sample_outputs/.gitkeep
 !sample_outputs/accuracy_report.json
+!sample_outputs/07_mixed_packet_sample_output.json
+!sample_outputs/07_mixed_packet_sample_output.txt
 tmp/
 *.log

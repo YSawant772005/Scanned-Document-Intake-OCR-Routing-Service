@@ -1,0 +1,21 @@
+=== Page 1 | DIGITAL | CPU_PYMUPDF (cpu) ===
+QUARTERLY OPERATIONS BRIEF
+Department: Document Intake Pipeline
+Quarter: First Quarter 2026
+Target SLA: Under Five Seconds Per Page
+
+=== Page 2 | SCANNED | CPU_OCR_FALLBACK (cpu) ===
+SIGNEDARCHIVECOVER SHEET
+Archive B0x: BOX-2026-19
+Custodian: Meera Kulkarni
+
+=== Page 3 | BLANK | SKIPPED_BLANK (none) ===
+[BLANK PAGE]
+
+=== Page 4 | UNCERTAIN | HYBRID_MERGE (cpu) ===
+VENDOR REGISTRATION SUMMARY
+Vendor Identifier: VND-4021
+Tax Classification: Registered
+SCANNEDBANKVERIFICATION
+Branch Code: HDFC-0042
+Verification Outcome: Matched
