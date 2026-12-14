@@ -12,11 +12,13 @@ QUEUE_INSPECT = "q.inspect"
 QUEUE_CPU = "q.cpu"
 QUEUE_GPU_OCR = "q.gpu_ocr"
 QUEUE_PERSIST = "q.persist"
+QUEUE_MAINTENANCE = "q.maintenance"
 
 TASK_INSPECT_DOCUMENT = "app.workers.tasks_inspect.inspect_document"
 TASK_CPU_EXTRACT = "app.workers.tasks_cpu.extract_cpu_chunk"
 TASK_GPU_OCR = "app.workers.tasks_gpu.run_gpu_ocr_batch"
 TASK_PERSIST_OCR = "app.workers.tasks_persist.persist_ocr_results"
+TASK_DELIVER_WEBHOOK = "app.workers.tasks_maintenance.deliver_job_webhook"
 
 
 class Settings(BaseSettings):
@@ -93,7 +95,7 @@ class Settings(BaseSettings):
     MAX_PDF_PAGES: int = 500
     MAX_PDF_PAGE_WIDTH_PT: float = 14_400.0
     MAX_PDF_PAGE_HEIGHT_PT: float = 14_400.0
-    DEFAULT_OCR_DPI: int = 200
+    DEFAULT_OCR_DPI: int = 300
     MAX_OCR_DPI: int = 300
     MAX_RENDER_PIXELS: int = 16_000_000
     OCR_PROVIDER: Literal["paddle", "rapidocr", "mock"] = "paddle"
@@ -117,6 +119,11 @@ class Settings(BaseSettings):
     RETENTION_EXTRACTED_TEXT_DAYS: int = 30
     RETENTION_OCR_METADATA_DAYS: int = 30
     RETENTION_FAILED_JOBS_DAYS: int = 14
+
+    WEBHOOK_ALLOW_HTTP: bool = False
+    WEBHOOK_ALLOWED_HOSTS: str = ""
+    WEBHOOK_TIMEOUT_SECONDS: float = 5.0
+    WEBHOOK_MAX_RETRIES: int = 3
 
 
 @lru_cache(maxsize=1)

@@ -266,6 +266,52 @@
               ]
             }
           }
+        },
+        {
+          "name": "Get Page Visual Preview (PNG)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs/{{jobId}}/pages/1/preview?dpi=150",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs", "{{jobId}}", "pages", "1", "preview"],
+              "query": [
+                {
+                  "key": "dpi",
+                  "value": "150"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export Job Results (.txt)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{apiToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/jobs/{{jobId}}/export?format=txt",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "jobs", "{{jobId}}", "export"],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "txt"
+                }
+              ]
+            }
+          }
         }
       ]
     },

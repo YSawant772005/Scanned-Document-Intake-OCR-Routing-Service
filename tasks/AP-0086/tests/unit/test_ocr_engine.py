@@ -139,3 +139,34 @@ def test_rule4_gpu_worker_zero_db_or_storage_imports() -> None:
     req_gpu = (PROJECT_ROOT / "requirements-gpu.txt").read_text(encoding="utf-8").lower()
     for pkg in ("sqlalchemy", "psycopg", "asyncpg", "boto3", "alembic"):
         assert pkg not in req_gpu, f"Rule 4 violation: {pkg} found in requirements-gpu.txt"
+
+
+def test_row_aware_ocr_segment_ordering() -> None:
+    from app.services.ocr_engine import _build_page_output
+
+    # Shuffled table / multi-column segments across 2 horizontal rows
+    raw_segments = [
+        {"text": "4850.00", "bbox": [450.0, 102.0, 540.0, 124.0], "confidence": 0.98},
+        {"text": "Item 202", "bbox": [60.0, 150.0, 160.0, 172.0], "confidence": 0.97},
+        {"text": "Item 101", "bbox": [60.0, 100.0, 160.0, 122.0], "confidence": 0.99},
+        {"text": "Freight", "bbox": [168.0, 101.0, 240.0, 123.0], "confidence": 0.96},
+        {"text": "1200.00", "bbox": [450.0, 151.0, 540.0, 173.0], "confidence": 0.95},
+    ]
+    out = _build_page_output(
+        raw_segments,
+        execution_device="cpu",
+        extraction_method="CPU_OCR_FALLBACK",
+        duration_ms=12,
+    )
+    lines = out.text.splitlines()
+    assert lines == [
+        "Item 101 Freight    4850.00",
+        "Item 202    1200.00",
+    ]
+    assert [s["text"] for s in out.segments] == [
+        "Item 101",
+        "Freight",
+        "4850.00",
+        "Item 202",
+        "1200.00",
+    ]

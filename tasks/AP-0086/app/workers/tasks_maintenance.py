@@ -11,8 +11,10 @@ from app.core.config import (
     QUEUE_CPU,
     QUEUE_GPU_OCR,
     QUEUE_INSPECT,
+    QUEUE_MAINTENANCE,
     QUEUE_PERSIST,
     TASK_CPU_EXTRACT,
+    TASK_DELIVER_WEBHOOK,
     TASK_GPU_OCR,
     TASK_INSPECT_DOCUMENT,
     get_settings,
@@ -21,6 +23,7 @@ from app.database.models import AdmissionState, Document, Job, Page, ProcessingA
 from app.database.session import get_sync_session
 from app.services.admission import sync_backlog_counts_sync
 from app.services.outbox import OutboxService
+from app.services.webhook import WebhookValidationError, deliver_job_webhook_sync
 from app.storage import get_storage_backend
 from app.workers.celery_app import (
     TASK_CLEANUP_RETENTION,
@@ -28,6 +31,7 @@ from app.workers.celery_app import (
     TASK_RECONCILE_LEASES,
     TASK_RELAY_OUTBOX,
     celery_app,
+    compute_retry_countdown,
 )
 from app.workers.finalizer import (
     get_sync_redis_client,
@@ -511,3 +515,26 @@ def cleanup_expired_retention() -> dict[str, int]:
         "purged_metadata": purged_metadata,
         "purged_failed_jobs": purged_failed_jobs,
     }
+
+
+@celery_app.task(
+    name=TASK_DELIVER_WEBHOOK,
+    bind=True,
+    queue=QUEUE_MAINTENANCE,
+    max_retries=5,
+    soft_time_limit=30,
+    time_limit=45,
+)
+def deliver_job_webhook(self: Any, job_id: str) -> dict[str, Any]:
+    settings = get_settings()
+    try:
+        return deliver_job_webhook_sync(UUID(job_id), settings=settings)
+    except WebhookValidationError as exc:
+        logger.warning("Webhook SSRF/validation blocked for job %s: %s", job_id, exc)
+        return {"status": "BLOCKED", "reason": str(exc)}
+    except Exception as exc:
+        if self.request.retries >= max(0, settings.WEBHOOK_MAX_RETRIES - 1):
+            logger.error("Webhook delivery permanently failed for job %s: %s", job_id, exc)
+            return {"status": "FAILED", "reason": str(exc)}
+        countdown = compute_retry_countdown(self.request.retries, base_seconds=2, cap_seconds=30)
+        raise self.retry(exc=exc, countdown=countdown) from exc

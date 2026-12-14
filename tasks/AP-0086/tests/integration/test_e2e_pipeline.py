@@ -463,3 +463,80 @@ def test_async_invalid_pdf_transitions_to_failed_and_internal_presign(
         # Verify Redis connection works with ACL credentials
         r_client = redis.from_url(REDIS_URL, decode_responses=True)
         assert r_client.ping() is True
+
+
+def test_rotated_scan_preview_export_and_ssrf_guard(live_stack_ready: None) -> None:
+    tag = f"ROT90-{uuid4().hex[:8]}"
+    pdf_bytes = _make_pdf_bytes(
+        [
+            {"kind": "digital", "text": "ORIENTATION HEADER PAGE ONE"},
+            {
+                "kind": "scanned",
+                "lines": [
+                    "ROTATED SCAN REPORT",
+                    f"Reference Tag: {tag}",
+                    "Alignment: Upright Restored",
+                    "Verification Status: Passed",
+                ],
+                "rotate_deg": 90.0,
+            },
+        ],
+        unique_tag=tag,
+    )
+
+    with httpx.Client(timeout=30.0) as client:
+        # 1. Unsafe webhook URL blocked by SSRF validation before job creation
+        bad_wh = client.post(
+            f"{API_BASE_URL}/api/v1/documents?webhook_url=http://169.254.169.254/latest/meta-data",
+            headers=_auth_headers(),
+            files={"file": ("blocked.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert bad_wh.status_code == 422, bad_wh.text
+        assert bad_wh.json().get("error") == "invalid_webhook_url"
+
+        # 2. Submit rotated packet with reprocess=true
+        resp = client.post(
+            f"{API_BASE_URL}/api/v1/documents?reprocess=true",
+            headers=_auth_headers(),
+            files={"file": (f"rotated_{tag}.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert resp.status_code == 202, resp.text
+        job_id = resp.json()["job_id"]
+
+        terminal = _poll_job_terminal(client, job_id, timeout_sec=120.0)
+        assert terminal["status"] == "COMPLETED", terminal
+
+        res_resp = client.get(
+            f"{API_BASE_URL}/api/v1/jobs/{job_id}/result", headers=_auth_headers()
+        )
+        assert res_resp.status_code == 200
+        pages = res_resp.json()["pages"]
+        assert len(pages) == 2
+        assert pages[0]["classification"] == "DIGITAL"
+        assert pages[1]["classification"] == "SCANNED"
+        assert "ROTATED" in (pages[1]["extracted_text"] or "").upper() or tag in (
+            pages[1]["extracted_text"] or ""
+        )
+
+        # 3. Verify live page preview PNG & export downloads
+        prev_resp = client.get(
+            f"{API_BASE_URL}/api/v1/jobs/{job_id}/pages/2/preview?dpi=150",
+            headers=_auth_headers(),
+        )
+        assert prev_resp.status_code == 200
+        assert prev_resp.headers["content-type"] == "image/png"
+        assert prev_resp.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+        txt_resp = client.get(
+            f"{API_BASE_URL}/api/v1/jobs/{job_id}/export?format=txt",
+            headers=_auth_headers(),
+        )
+        assert txt_resp.status_code == 200
+        assert "ORIENTATION HEADER PAGE ONE" in txt_resp.text
+
+        json_resp = client.get(
+            f"{API_BASE_URL}/api/v1/jobs/{job_id}/export?format=json",
+            headers=_auth_headers(),
+        )
+        assert json_resp.status_code == 200
+        assert json_resp.json()["job_id"] == job_id

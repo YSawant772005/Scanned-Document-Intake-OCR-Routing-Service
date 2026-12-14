@@ -4,17 +4,17 @@
   "ocr_use_gpu": false,
   "total_pages": 16,
   "routing_accuracy": 1.0,
-  "overall_cer": 0.0097,
-  "overall_wer": 0.1088,
+  "overall_cer": 0.0092,
+  "overall_wer": 0.1046,
   "latency_ms": {
-    "p50": 8050.64,
-    "p95": 11561.58,
-    "mean": 6159.7,
-    "max": 14473.73
+    "p50": 6070.75,
+    "p95": 10219.2,
+    "mean": 4879.35,
+    "max": 11202.9
   },
   "memory": {
-    "tracemalloc_peak_mb": 187.85,
-    "process_peak_rss_mb": 392.36
+    "tracemalloc_peak_mb": 218.51,
+    "process_peak_rss_mb": 392.22
   },
   "execution_devices_observed": {
     "cpu": 13,
@@ -68,8 +68,8 @@
     "uncertain_mojibake": {
       "pages": 2,
       "routing_accuracy": 1.0,
-      "cer": 0.0173,
-      "wer": 0.2143
+      "cer": 0.013,
+      "wer": 0.1786
     }
   },
   "pages": [
@@ -84,7 +84,7 @@
       "preprocessed": false,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 25.88
+      "latency_ms": 16.76
     },
     {
       "pdf_path": "01_digital_invoice.pdf",
@@ -97,7 +97,7 @@
       "preprocessed": false,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 21.87
+      "latency_ms": 15.51
     },
     {
       "pdf_path": "02_scanned_clean.pdf",
@@ -110,7 +110,7 @@
       "preprocessed": true,
       "cer": 0.0136,
       "wer": 0.1875,
-      "latency_ms": 14473.73
+      "latency_ms": 11202.9
     },
     {
       "pdf_path": "02_scanned_clean.pdf",
@@ -123,7 +123,7 @@
       "preprocessed": true,
       "cer": 0.0149,
       "wer": 0.1765,
-      "latency_ms": 8056.29
+      "latency_ms": 5952.73
     },
     {
       "pdf_path": "03_scanned_noisy_skewed.pdf",
@@ -136,7 +136,7 @@
       "preprocessed": true,
       "cer": 0.009,
       "wer": 0.0667,
-      "latency_ms": 10485.91
+      "latency_ms": 9891.3
     },
     {
       "pdf_path": "03_scanned_noisy_skewed.pdf",
@@ -149,7 +149,7 @@
       "preprocessed": true,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 10540.84
+      "latency_ms": 9780.19
     },
     {
       "pdf_path": "04_blank_pages.pdf",
@@ -162,7 +162,7 @@
       "preprocessed": false,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 9.22
+      "latency_ms": 5.09
     },
     {
       "pdf_path": "04_blank_pages.pdf",
@@ -175,7 +175,7 @@
       "preprocessed": false,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 9.22
+      "latency_ms": 5.09
     },
     {
       "pdf_path": "05_uncertain_mixed.pdf",
@@ -188,7 +188,7 @@
       "preprocessed": true,
       "cer": 0.0123,
       "wer": 0.1364,
-      "latency_ms": 8492.1
+      "latency_ms": 5792.48
     },
     {
       "pdf_path": "05_uncertain_mixed.pdf",
@@ -201,7 +201,7 @@
       "preprocessed": true,
       "cer": 0.0118,
       "wer": 0.15,
-      "latency_ms": 7756.67
+      "latency_ms": 7530.89
     },
     {
       "pdf_path": "06_uncertain_mojibake.pdf",
@@ -212,9 +212,9 @@
       "routing_correct": true,
       "execution_device": "cpu",
       "preprocessed": true,
-      "cer": 0.0179,
-      "wer": 0.2143,
-      "latency_ms": 8044.98
+      "cer": 0.0089,
+      "wer": 0.1429,
+      "latency_ms": 7208.87
     },
     {
       "pdf_path": "06_uncertain_mojibake.pdf",
@@ -227,7 +227,7 @@
       "preprocessed": true,
       "cer": 0.0168,
       "wer": 0.2143,
-      "latency_ms": 9266.33
+      "latency_ms": 7350.92
     },
     {
       "pdf_path": "07_mixed_packet.pdf",
@@ -240,7 +240,7 @@
       "preprocessed": false,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 153.2
+      "latency_ms": 110.21
     },
     {
       "pdf_path": "07_mixed_packet.pdf",
@@ -253,7 +253,7 @@
       "preprocessed": true,
       "cer": 0.039,
       "wer": 0.4,
-      "latency_ms": 10486.08
+      "latency_ms": 6188.77
     },
     {
       "pdf_path": "07_mixed_packet.pdf",
@@ -266,7 +266,7 @@
       "preprocessed": false,
       "cer": 0.0,
       "wer": 0.0,
-      "latency_ms": 142.03
+      "latency_ms": 105.48
     },
     {
       "pdf_path": "07_mixed_packet.pdf",
@@ -279,7 +279,7 @@
       "preprocessed": true,
       "cer": 0.0121,
       "wer": 0.1667,
-      "latency_ms": 10590.87
+      "latency_ms": 6912.39
     }
   ]
 }

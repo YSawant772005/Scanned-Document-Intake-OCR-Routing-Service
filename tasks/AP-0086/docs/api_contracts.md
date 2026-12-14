@@ -66,8 +66,21 @@ Deeper PDF validation (xref/stream integrity, encrypted/password-protected rejec
 - **Body**: `GPUPresignRequest` (`worker_id`, `lease_seconds=300`, `items: [{page_id, image_storage_key}]`).
 - **Behavior**: Locks target `pages` rows `FOR UPDATE`, skips pages already `COMPLETED`, `FAILED`, or exceeding `MAX_GPU_RETRIES`, transitions `PENDING/RETRYING -> PROCESSING`, sets `worker_lease_expires_at`, inserts `ProcessingAttempt(STARTED, attempt_token)`, and mints fresh 300 s presigned S3 GET URLs via `_presign_client`.
 
-### 1.6 `GET /api/v1/health`, `GET /api/v1/ready`, `GET /metrics` & `GET /workbench`
+### 1.6 `GET /api/v1/jobs/{job_id}/pages/{page_number}/preview`
+- **Auth**: `Authorization: Bearer <token>` (tenant-scoped).
+- **Query params**: `dpi` (`72..300`, default `150`).
+- **Response (`200 OK`, `image/png`)**: On-demand visual PNG render of `page_number` directly from the stored original PDF (clamped at 2M pixels; works even after temporary OCR page images are cleaned up).
+
+### 1.7 `GET /api/v1/jobs/{job_id}/export`
+- **Auth**: `Authorization: Bearer <token>` (tenant-scoped).
+- **Query params**: `format` (`txt` or `json`, default `txt`), `include_partial` (`bool`, default `false`).
+- **Response (`200 OK`)**: Downloadable `text/plain` or `application/json` full-document export with `Content-Disposition: attachment; filename="..."`.
+
+### 1.8 `POST /api/v1/documents?webhook_url=...` (Optional Callback)
+- Optional SSRF-guarded `webhook_url` query parameter validated upfront (`https://` required unless `WEBHOOK_ALLOW_HTTP=true`; private/loopback/link-local/metadata IPs blocked unless listed in `WEBHOOK_ALLOWED_HOSTS`, with DNS re-validation and `follow_redirects=False` at delivery time). Returns `422` (`invalid_webhook_url`) if unsafe.
+
+### 1.9 `GET /api/v1/health`, `GET /api/v1/ready`, `GET /metrics` & `GET /workbench`
 - `/api/v1/health`: Public `200 OK` `{"status": "ok"}`.
 - `/api/v1/ready`: Public `200`/`503` returning `{"status": "ready"|"not_ready", "checks": {"database": bool, "redis": bool, "storage": bool}}`.
 - `/metrics`: Prometheus exposition format (refreshing `queue_depth` at most every 5 s with 0.5 s timeout). Strict low-cardinality labels only.
-- `/workbench` (and `/` redirect): Lightweight built-in 3D interactive testing & extraction inspection UI (`app/static/workbench.html`), plus read-only `/api/v1/workbench/samples` helper.
+- `/workbench` (and `/` redirect): Lightweight built-in 3D interactive testing & side-by-side extraction comparison UI (`app/static/workbench.html`), plus read-only `/api/v1/workbench/samples` helper.
