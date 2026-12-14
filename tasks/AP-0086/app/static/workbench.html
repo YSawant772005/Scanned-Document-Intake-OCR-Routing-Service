@@ -3,35 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AP-0086 · 3D OCR Routing & Extraction Workbench</title>
+  <title>AP-0086 · Document Intake & OCR Routing Studio</title>
   <style>
     :root {
-      --bg: #070b14;
-      --surface: rgba(15, 23, 42, 0.78);
-      --surface-2: rgba(22, 33, 58, 0.88);
+      --bg: #060911;
+      --bg-elevated: #0b1120;
+      --surface: rgba(15, 23, 42, 0.82);
+      --surface-solid: #0f172a;
+      --surface-2: rgba(23, 33, 56, 0.9);
       --border: rgba(148, 163, 184, 0.16);
-      --text: #f1f5f9;
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f8fafc;
+      --text-soft: #cbd5e1;
       --muted: #94a3b8;
       --cyan: #38bdf8;
       --emerald: #10b981;
       --amber: #f59e0b;
-      --violet: #a855f7;
       --rose: #f43f5e;
-      --shadow-3d: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --indigo: #818cf8;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
     }
 
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-family: var(--font-sans);
       color: var(--text);
       background:
-        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
-        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.12), transparent 40%),
-        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.1), transparent 45%),
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.12), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.10), transparent 36%),
         var(--bg);
       min-height: 100vh;
-      overflow-x: hidden;
+      line-height: 1.45;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
     }
 
     .grid-bg {
@@ -39,264 +49,513 @@
       inset: 0;
       pointer-events: none;
       background-image:
-        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: radial-gradient(ellipse at center, black 40%, transparent 90%);
+        linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(ellipse at center, black 35%, transparent 90%);
       z-index: 0;
     }
 
-    .shell {
+    .app-shell {
       position: relative;
       z-index: 1;
-      max-width: 1380px;
+      max-width: 1460px;
       margin: 0 auto;
-      padding: 22px 24px 48px;
+      padding: 18px 22px 42px;
     }
 
-    /* Top Bar */
+    /* Sticky Top Navigation & System Health */
     .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      padding: 16px 22px;
-      background: var(--surface);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: var(--shadow-3d);
-      margin-bottom: 20px;
-    }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-cube {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--cyan), var(--emerald));
-      display: grid; place-items: center;
-      font-weight: 800; color: #05101e; letter-spacing: -0.04em;
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
-      transform: perspective(400px) rotateY(-12deg) rotateX(8deg);
-    }
-    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
-    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
-      color: var(--text); text-decoration: none; cursor: pointer;
-      transition: transform 0.2s ease, border-color 0.2s ease;
-    }
-    .pill:hover { transform: translateY(-1px); border-color: var(--cyan); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.ok { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
-    .dot.err { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
-
-    /* 3D Stage */
-    .stage-card {
+      padding: 12px 18px;
       background: var(--surface);
       backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 20px 22px;
-      box-shadow: var(--shadow-3d);
-      margin-bottom: 20px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--emerald));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #04101d;
+      letter-spacing: -0.03em;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+
+    .top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .auth-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 4px 10px;
+      border-radius: 999px;
+      background: rgba(6, 9, 17, 0.72);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .auth-chip input {
+      width: 145px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      outline: none;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+    }
+    .pill:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .dot.err { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+
+    /* Live Processing Pipeline Stepper */
+    .pipeline-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
       perspective: 1400px;
     }
-    .stage-header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; margin-bottom: 16px;
+    .pipeline-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .stage-header h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
-    .stage-3d-wrap {
+    .pipeline-top h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+    }
+    .stage-wrap {
       transform-style: preserve-3d;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .stage-3d-wrap.tilted {
-      transform: rotateX(8deg) rotateY(-4deg);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pipeline-grid {
       display: grid;
-      grid-template-columns: 1fr 0.25fr 1fr 0.25fr 1fr 0.35fr 1.4fr 0.25fr 1fr;
+      grid-template-columns: 1fr 26px 1fr 26px 1fr 30px 1.45fr 26px 1fr;
       align-items: center;
-      gap: 8px;
-      transform-style: preserve-3d;
+      gap: 6px;
     }
-    @media (max-width: 1120px) {
-      .pipeline-grid { grid-template-columns: 1fr; }
+    @media (max-width: 1140px) {
+      .pipeline-grid { grid-template-columns: 1fr; gap: 10px; }
       .connector { display: none; }
     }
-    .node-3d {
-      position: relative;
-      background: linear-gradient(155deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 14px;
-      padding: 13px 14px;
-      transform-style: preserve-3d;
-      transform: translateZ(14px);
-      transition: transform 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+
+    .stage-node {
+      background: linear-gradient(160deg, rgba(24, 34, 58, 0.94), rgba(13, 20, 38, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
-    .node-3d:hover {
-      transform: translateZ(28px) translateY(-3px);
+    .stage-node:hover { border-color: rgba(56, 189, 248, 0.55); transform: translateY(-2px); }
+    .stage-node.active {
       border-color: var(--cyan);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.24);
     }
-    .node-3d.active {
-      border-color: var(--cyan);
-      box-shadow: 0 0 28px rgba(56, 189, 248, 0.3), 0 18px 34px rgba(0, 0, 0, 0.55);
-      transform: translateZ(26px);
-    }
-    .node-3d.done {
-      border-color: rgba(16, 185, 129, 0.7);
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.22), 0 14px 30px rgba(0, 0, 0, 0.45);
+    .stage-node.done {
+      border-color: rgba(16, 185, 129, 0.6);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.14);
     }
     .node-tag {
-      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
-      color: var(--cyan); margin-bottom: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--cyan);
+      margin-bottom: 3px;
     }
-    .node-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-    .node-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .node-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .node-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .node-stat {
-      margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(148, 163, 184, 0.14);
-      font-size: 11px; font-weight: 600; color: #e2e8f0;
-    }
-
-    .lanes-stack { display: grid; gap: 8px; transform-style: preserve-3d; }
-    .lane-mini {
-      padding: 8px 11px; border-radius: 10px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-left: 4px solid var(--muted);
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 11px;
-      transform: translateZ(18px);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .lane-mini.digital { border-left-color: var(--emerald); }
-    .lane-mini.scanned { border-left-color: var(--cyan); }
-    .lane-mini.uncertain { border-left-color: var(--amber); }
-    .lane-mini.blank { border-left-color: #64748b; }
-    .lane-mini.lit {
-      transform: translateZ(30px) scale(1.02);
-      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.22);
-      border-color: rgba(56, 189, 248, 0.55);
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
     }
 
     .connector {
-      height: 4px; border-radius: 4px;
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.45));
-      position: relative; overflow: hidden;
+      height: 3px;
+      border-radius: 3px;
+      background: rgba(148, 163, 184, 0.22);
+      position: relative;
+      overflow: hidden;
+    }
+    .connector.flowing {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.45), rgba(16, 185, 129, 0.7));
     }
     .connector.flowing::after {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(90deg, transparent, #fff, transparent);
-      animation: flow 1.1s linear infinite;
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, #ffffff, transparent);
+      animation: flow 1s linear infinite;
     }
     @keyframes flow { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
-    /* Main Workspace Grid */
-    .main-grid {
+    .lanes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    @media (max-width: 560px) { .lanes-grid { grid-template-columns: 1fr; } }
+    .lane-pill {
+      padding: 7px 9px;
+      border-radius: 9px;
+      background: rgba(10, 15, 29, 0.9);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .lane-pill:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+    .lane-pill.digital { border-left-color: var(--emerald); }
+    .lane-pill.scanned { border-left-color: var(--cyan); }
+    .lane-pill.uncertain { border-left-color: var(--amber); }
+    .lane-pill.blank { border-left-color: #64748b; }
+    .lane-pill strong { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--text); }
+    .lane-pill.lit {
+      background: rgba(20, 32, 58, 0.95);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.16);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
       display: grid;
-      grid-template-columns: 390px 1fr;
-      gap: 20px;
+      grid-template-columns: 365px minmax(0, 1fr);
+      gap: 16px;
       align-items: start;
     }
-    @media (max-width: 1040px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1060px) { .workspace { grid-template-columns: 1fr; } }
 
     .panel {
       background: var(--surface);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px 20px;
-      box-shadow: var(--shadow-3d);
-      margin-bottom: 20px;
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
     }
-    .panel h3 { margin: 0 0 12px; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-
-    label.lbl { display: block; font-size: 11px; color: var(--muted); margin: 10px 0 5px; font-weight: 600; }
-    input[type="text"], input[type="password"] {
-      width: 100%; padding: 9px 11px; border-radius: 10px;
-      border: 1px solid var(--border); background: rgba(7, 11, 20, 0.78);
-      color: var(--text); font-size: 13px; outline: none;
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    input:focus { border-color: var(--cyan); }
+    .panel-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
 
+    /* Left Rail Intake */
     .dropzone {
-      margin-top: 12px;
-      border: 2px dashed rgba(56, 189, 248, 0.45);
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
       border-radius: 14px;
       padding: 20px 14px;
       text-align: center;
-      background: rgba(15, 23, 42, 0.55);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.65), rgba(8, 13, 25, 0.78));
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
     .dropzone:hover, .dropzone.drag {
       border-color: var(--emerald);
       background: rgba(16, 185, 129, 0.08);
       transform: translateY(-1px);
     }
-    .dropzone strong { display: block; font-size: 13px; margin-bottom: 4px; }
-    .dropzone span { font-size: 11px; color: var(--muted); }
+    .dropzone-icon {
+      width: 38px;
+      height: 38px;
+      margin: 0 auto 8px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .dropzone strong { display: block; font-size: 13.5px; color: var(--text); }
+    .dropzone span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 
-    .row-opts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12px; }
+    .queued-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-soft);
+      max-width: 100%;
+    }
+    .file-pill button {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      padding: 0 2px; font-size: 13px; line-height: 1;
+    }
+    .file-pill button:hover { color: var(--rose); }
+
+    .intake-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .check-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-soft);
+      cursor: pointer;
+      user-select: none;
+    }
+
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 15px; border-radius: 11px; border: none; cursor: pointer;
-      font-weight: 700; font-size: 13px; color: #04101d;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #04101d;
       background: linear-gradient(135deg, var(--cyan), var(--emerald));
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.28);
-      transition: transform 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
     }
-    .btn:hover { transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
     .btn-ghost {
-      background: rgba(30, 41, 59, 0.85); color: var(--text);
-      border: 1px solid var(--border); box-shadow: none; padding: 7px 11px; font-size: 11px;
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-soft);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--cyan); color: var(--text); }
+
+    details.adv-box {
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    details.adv-box summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    details.adv-box summary:hover { color: var(--text-soft); }
+    label.lbl {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+      font-weight: 600;
+    }
+    input.field {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(6, 9, 17, 0.8);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input.field:focus { border-color: var(--cyan); }
+
+    .samples-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .sample-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(11, 17, 32, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      cursor: pointer;
+      text-align: left;
+      font-size: 12px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .sample-btn:hover { border-color: var(--cyan); color: var(--text); transform: translateX(2px); }
+    .sample-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      white-space: nowrap;
     }
 
-    .sample-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip {
-      font-size: 11px; padding: 5px 9px; border-radius: 8px;
-      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
-      color: #cbd5e1; cursor: pointer;
+    /* Recent Jobs List */
+    .jobs-list { max-height: 280px; overflow: auto; display: grid; gap: 7px; }
+    .job-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(8, 13, 25, 0.72);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
-    .chip:hover { border-color: var(--cyan); color: #fff; }
+    .job-row:hover { border-color: var(--cyan); background: rgba(15, 23, 42, 0.9); }
+    .job-row.active-job { border-color: var(--cyan); background: rgba(56, 189, 248, 0.08); }
+    .job-name {
+      font-weight: 600;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
 
-    /* Efficiency KPIs */
+    /* Main Stage KPIs */
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     .kpi {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px 14px;
-      transform: perspective(600px) translateZ(6px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      box-shadow: var(--shadow-card);
     }
-    .kpi .k-lbl { font-size: 11px; color: var(--muted); }
-    .kpi .k-val { font-size: 22px; font-weight: 800; margin: 4px 0 2px; }
-    .kpi .k-sub { font-size: 11px; color: var(--cyan); }
+    .k-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .k-val { font-size: 22px; font-weight: 800; margin: 4px 0 3px; font-variant-numeric: tabular-nums; }
+    .k-sub { font-size: 11.5px; color: var(--cyan); }
+    .split-bar {
+      display: flex;
+      height: 5px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, 0.14);
+      margin-top: 7px;
+    }
+    .sb-dig { background: var(--emerald); }
+    .sb-blank { background: #64748b; }
+    .sb-scan { background: var(--cyan); }
+    .sb-unc { background: var(--amber); }
 
-    /* 3D Stacked Page Cards */
+    /* Page Deck + Filters */
+    .deck-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .fpill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .fpill.active { background: rgba(56, 189, 248, 0.16); border-color: var(--cyan); color: var(--text); }
+
     .pages-deck {
-      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
-      perspective: 900px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 16px;
     }
     .page-card-3d {
-      min-width: 125px; flex: 1 1 130px; max-width: 185px;
-      padding: 10px 12px; border-radius: 12px; cursor: pointer;
-      background: rgba(15, 23, 42, 0.9); border: 1px solid var(--border);
-      border-top: 4px solid var(--muted);
-      transform: rotateX(4deg) translateZ(6px);
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      min-width: 138px;
+      flex: 1 1 148px;
+      max-width: 210px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      background: rgba(11, 17, 32, 0.9);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--muted);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .page-card-3d:hover { transform: rotateX(0deg) translateZ(18px) translateY(-3px); }
+    .page-card-3d:hover { transform: translateY(-2px); border-color: var(--border-strong); }
     .page-card-3d.selected {
       border-color: var(--cyan);
-      box-shadow: 0 12px 26px rgba(56, 189, 248, 0.25);
-      transform: translateZ(20px) translateY(-2px);
+      background: rgba(20, 32, 58, 0.96);
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.22);
+      transform: translateY(-2px);
     }
     .page-card-3d.DIGITAL { border-top-color: var(--emerald); }
     .page-card-3d.SCANNED { border-top-color: var(--cyan); }
@@ -304,39 +563,68 @@
     .page-card-3d.BLANK { border-top-color: #64748b; }
 
     .badge {
-      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
     .b-DIGITAL { background: rgba(16, 185, 129, 0.16); color: #34d399; }
     .b-SCANNED { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
     .b-UNCERTAIN { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
     .b-BLANK { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+    .b-FAILED { background: rgba(244, 63, 94, 0.16); color: #fb7185; }
 
-    .tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    /* Side-by-Side Visual Preview & Text Comparison */
+    .inspector-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
     .tabs-left, .tabs-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .tab {
-      padding: 6px 11px; border-radius: 8px; font-size: 11px; font-weight: 600;
-      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
     }
     .tab.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--text); }
 
     .compare-grid {
       display: grid;
-      grid-template-columns: minmax(240px, 0.9fr) 1.3fr;
+      grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.25fr);
       gap: 14px;
       align-items: stretch;
     }
-    @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 920px) { .compare-grid { grid-template-columns: 1fr; } }
+
     .preview-pane {
-      background: #04070f;
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: #04070e;
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px;
       display: flex;
       flex-direction: column;
+      gap: 8px;
+      min-height: 410px;
+      max-height: 500px;
+    }
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      min-height: 290px;
-      max-height: 360px;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
     }
     .preview-frame {
       flex: 1;
@@ -344,185 +632,241 @@
       align-items: center;
       justify-content: center;
       overflow: auto;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.42);
       border-radius: 8px;
-      padding: 6px;
+      padding: 10px;
     }
     .preview-frame img {
       max-width: 100%;
-      max-height: 300px;
+      max-height: 100%;
       border-radius: 4px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
       display: none;
+      transition: transform 0.2s ease;
+    }
+    .preview-frame img.zoomed {
+      max-width: none;
+      max-height: none;
+      width: 155%;
+      cursor: zoom-out;
     }
 
     pre.codebox {
-      margin: 0; padding: 14px; border-radius: 12px;
-      background: #04070f; border: 1px solid rgba(148, 163, 184, 0.16);
-      color: #e2e8f0; font-family: Consolas, "Courier New", monospace;
-      font-size: 12px; line-height: 1.5; height: 100%; min-height: 290px; max-height: 360px; overflow: auto;
-      white-space: pre-wrap; word-break: break-word;
+      margin: 0;
+      padding: 15px 16px;
+      border-radius: 12px;
+      background: #04070e;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      min-height: 410px;
+      max-height: 500px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    .jobs-list { max-height: 240px; overflow: auto; display: grid; gap: 8px; }
-    .job-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 9px 11px; border-radius: 10px; background: rgba(7, 11, 20, 0.65);
-      border: 1px solid var(--border); cursor: pointer; font-size: 12px;
+    details.trace-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      box-shadow: var(--shadow-card);
     }
-    .job-row:hover { border-color: var(--cyan); }
-    .muted { color: var(--muted); font-size: 11px; }
+    details.trace-drawer summary {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-soft);
+      cursor: pointer;
+    }
+    details.trace-drawer pre {
+      margin-top: 10px;
+      min-height: 110px;
+      max-height: 220px;
+      font-size: 11.5px;
+    }
+
+    .muted { color: var(--muted); font-size: 11.5px; }
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 50;
+      padding: 10px 15px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--cyan);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { border-color: var(--rose); }
   </style>
 </head>
 <body>
   <div class="grid-bg"></div>
-  <div class="shell">
-    <!-- Top Header -->
+  <div class="app-shell">
+    <!-- Clean Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-cube">AP86</div>
+        <div class="brand-mark">AP86</div>
         <div>
-          <h1>AP-0086 · 3D OCR Routing & Extraction Workbench</h1>
-          <p>Visualizes PyMuPDF vs. OCR routing, GPU savings, and extracted page provenance in real time · © Yash Sawant (@YSawant772005)</p>
+          <h1>AP-0086 · Document Intake & OCR Routing Studio</h1>
+          <p>Side-by-side PDF inspection, CPU vs. OCR routing telemetry, and verified extraction export</p>
         </div>
       </div>
-      <div class="top-actions">
+      <div class="top-controls">
+        <label class="auth-chip" title="API Bearer Token">
+          <span>Token</span>
+          <input type="password" id="tokenInput" value="dev-token-ap0086" aria-label="Bearer Token" />
+        </label>
         <button class="pill" id="readyPill" onclick="checkReadiness()">
           <span class="dot" id="readyDot"></span>
-          <span id="readyText">Checking API...</span>
+          <span id="readyText">Checking dependencies...</span>
         </button>
-        <button class="pill" id="tiltToggle" onclick="toggle3DTilt()">3D Perspective: ON</button>
-        <a class="pill" href="/docs" target="_blank">Swagger /docs</a>
+        <button class="pill" id="tiltToggle" onclick="toggle3DTilt()">3D Stage: OFF</button>
+        <a class="pill" href="/docs" target="_blank">Swagger API ↗</a>
       </div>
     </header>
 
-    <!-- Interactive 3D Pipeline Architecture Stage -->
-    <section class="stage-card" id="stageCard">
-      <div class="stage-header">
-        <h2>Interactive 3D Processing Pipeline (Live Telemetry)</h2>
-        <span class="muted" id="stageStatusText">Upload a PDF or click a sample below to watch live routing across workers.</span>
+    <!-- Live Pipeline Telemetry Bar -->
+    <section class="pipeline-card" id="stageCard">
+      <div class="pipeline-top">
+        <h2>Live Routing Pipeline</h2>
+        <span class="muted" id="stageStatusText">Upload a PDF or click a sample packet to inspect routing and extracted text.</span>
       </div>
-      <div class="stage-3d-wrap tilted" id="stage3D">
+      <div class="stage-wrap" id="stage3D">
         <div class="pipeline-grid">
-          <div class="node-3d" id="nodeIntake">
+          <div class="stage-node" id="nodeIntake">
             <div class="node-tag">1 · FastAPI Intake</div>
-            <div class="node-title">Auth + Lua Admission</div>
-            <div class="node-sub">64KB stream · SHA-256 · %PDF- check</div>
+            <div class="node-title">Auth & Admission</div>
+            <div class="node-sub">64 KB stream · SHA-256</div>
             <div class="node-stat" id="statIntake">Waiting</div>
           </div>
 
           <div class="connector" id="conn1"></div>
 
-          <div class="node-3d" id="nodeDurable">
-            <div class="node-tag">2 · Durable Core</div>
-            <div class="node-title">MinIO/S3 + Postgres Outbox</div>
-            <div class="node-sub">STAGING → ACTIVE → HTTP 202</div>
-            <div class="node-stat" id="statDurable">No active upload</div>
+          <div class="stage-node" id="nodeDurable">
+            <div class="node-tag">2 · Durable Store</div>
+            <div class="node-title">S3 + Postgres Outbox</div>
+            <div class="node-sub">STAGING → ACTIVE → 202</div>
+            <div class="node-stat" id="statDurable">Idle</div>
           </div>
 
           <div class="connector" id="conn2"></div>
 
-          <div class="node-3d" id="nodeInspect">
+          <div class="stage-node" id="nodeInspect">
             <div class="node-tag">3 · q.inspect</div>
-            <div class="node-title">PyMuPDF Page Classifier</div>
-            <div class="node-sub">Words · Alnum · BBox · Image ratio</div>
+            <div class="node-title">PyMuPDF Router</div>
+            <div class="node-sub">Text, fonts & image ratio</div>
             <div class="node-stat" id="statInspect">0 pages</div>
           </div>
 
           <div class="connector" id="conn3"></div>
 
-          <div class="lanes-stack" id="nodeLanes">
-            <div class="lane-mini digital" id="laneDigital">
-              <span><b>DIGITAL</b> → q.cpu (PyMuPDF)</span>
+          <div class="lanes-grid" id="nodeLanes" title="Click a classification lane to filter pages below">
+            <div class="lane-pill digital" id="laneDigital" onclick="setClassFilter('DIGITAL')">
+              <span>DIGITAL → CPU</span>
               <strong id="cntDigital">0</strong>
             </div>
-            <div class="lane-mini scanned" id="laneScanned">
-              <span><b>SCANNED</b> → q.gpu_ocr (OCR)</span>
+            <div class="lane-pill scanned" id="laneScanned" onclick="setClassFilter('SCANNED')">
+              <span>SCANNED → OCR</span>
               <strong id="cntScanned">0</strong>
             </div>
-            <div class="lane-mini uncertain" id="laneUncertain">
-              <span><b>UNCERTAIN</b> → Hybrid Merge</span>
+            <div class="lane-pill uncertain" id="laneUncertain" onclick="setClassFilter('UNCERTAIN')">
+              <span>UNCERTAIN → Merge</span>
               <strong id="cntUncertain">0</strong>
             </div>
-            <div class="lane-mini blank" id="laneBlank">
-              <span><b>BLANK</b> → Skipped (0 compute)</span>
+            <div class="lane-pill blank" id="laneBlank" onclick="setClassFilter('BLANK')">
+              <span>BLANK → Skip</span>
               <strong id="cntBlank">0</strong>
             </div>
           </div>
 
           <div class="connector" id="conn4"></div>
 
-          <div class="node-3d" id="nodeResult">
+          <div class="stage-node" id="nodeResult">
             <div class="node-tag">4 · q.persist</div>
-            <div class="node-title">Atomic Result & Cleanup</div>
-            <div class="node-sub">FOR UPDATE counts · PNG deleted</div>
+            <div class="node-title">Finalizer & Export</div>
+            <div class="node-sub">Atomic DB + temp PNG cleanup</div>
             <div class="node-stat" id="statResult">Ready</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Main 2-Column Workspace -->
-    <div class="main-grid">
-      <!-- Left: Upload, Batch Queue, Recent Jobs -->
-      <div>
+    <!-- Main 2-Pane Workspace -->
+    <div class="workspace">
+      <!-- Left Rail: Focused Intake & Job History -->
+      <aside>
         <section class="panel">
-          <h3>API Intake & Multi-PDF Tester</h3>
-          <label class="lbl" for="tokenInput">Bearer Token</label>
-          <input type="password" id="tokenInput" value="dev-token-ap0086" />
-
-          <label class="lbl" for="idemInput">Optional Idempotency-Key</label>
-          <input type="text" id="idemInput" placeholder="leave blank for auto or test retry replay" />
-
-          <label class="lbl" for="webhookInput">Optional Webhook Callback URL (SSRF-guarded)</label>
-          <input type="text" id="webhookInput" placeholder="https://example.com/hook (completed job callback)" />
+          <div class="panel-head">
+            <h3>Submit PDF Documents</h3>
+            <span class="muted">Max 50 MiB / file</span>
+          </div>
 
           <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-            <strong>Drop 1 or Multiple PDFs Here</strong>
-            <span>or click to select files (max 50 MiB each · tested batch-by-batch via POST /api/v1/documents)</span>
+            <div class="dropzone-icon">↑</div>
+            <strong>Drop PDF files here or browse</strong>
+            <span>Single files or batches accepted asynchronously (POST /api/v1/documents)</span>
             <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple style="display:none" />
           </div>
 
-          <div class="row-opts">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <div class="queued-files" id="queuedFiles"></div>
+
+          <div class="intake-actions">
+            <label class="check-lbl">
               <input type="checkbox" id="reprocessToggle" checked />
-              Force fresh run (<code>?reprocess=true</code>)
+              <span>Force fresh run</span>
             </label>
-            <button class="btn" id="uploadBtn" onclick="uploadSelectedFiles()" disabled>Upload & Trace</button>
+            <button class="btn" id="uploadBtn" onclick="uploadSelectedFiles()" disabled>Upload & Inspect</button>
           </div>
 
-          <label class="lbl" style="margin-top:14px;">1-Click Sample PDFs (from sample_data/)</label>
-          <div class="sample-chips" id="sampleChips">
-            <span class="muted">Loading samples...</span>
+          <details class="adv-box">
+            <summary>Advanced Options (Idempotency-Key & Webhook)</summary>
+            <label class="lbl" for="idemInput">Optional Idempotency-Key</label>
+            <input class="field" type="text" id="idemInput" placeholder="e.g. batch-2026-001 (replays exact job)" />
+
+            <label class="lbl" for="webhookInput">Optional Webhook Callback URL (SSRF-guarded)</label>
+            <input class="field" type="text" id="webhookInput" placeholder="https://example.com/hook (completed job callback)" />
+          </details>
+
+          <label class="lbl" style="margin-top:14px;">1-Click Synthetic Sample Packets</label>
+          <div class="samples-grid" id="sampleChips">
+            <span class="muted">Loading sample packets...</span>
           </div>
         </section>
 
         <section class="panel">
-          <h3>
-            <span>Recent Tenant Jobs</span>
+          <div class="panel-head">
+            <h3>Recent Jobs</h3>
             <button class="btn-ghost btn" onclick="refreshJobsList()">Refresh</button>
-          </h3>
+          </div>
           <div class="jobs-list" id="jobsList">
-            <div class="muted">No jobs loaded yet.</div>
+            <div class="muted">Loading recent jobs...</div>
           </div>
         </section>
+      </aside>
 
-        <section class="panel">
-          <h3>Live API Request & Response Trace</h3>
-          <pre class="codebox" id="apiTraceBox">Ready. Select a PDF or sample to execute POST /api/v1/documents.</pre>
-        </section>
-      </div>
-
-      <!-- Right: Efficiency Proof & Page-Level Extraction Viewer -->
-      <div>
+      <!-- Main Stage: Metrics, Page Cards, Side-by-Side Inspector -->
+      <main>
         <div class="kpi-grid">
           <div class="kpi">
             <div class="k-lbl">GPU / OCR Avoided</div>
             <div class="k-val" id="kpiAvoided">—</div>
             <div class="k-sub" id="kpiAvoidedSub">DIGITAL + BLANK share</div>
+            <div class="split-bar" id="splitBar" title="Page routing distribution"></div>
           </div>
           <div class="kpi">
-            <div class="k-lbl">CPU vs OCR Time</div>
+            <div class="k-lbl">CPU vs. OCR Time</div>
             <div class="k-val" id="kpiTime">—</div>
             <div class="k-sub" id="kpiTimeSub">Measured per-page ms</div>
           </div>
@@ -532,22 +876,32 @@
             <div class="k-sub" id="kpiDeviceSub">Device: —</div>
           </div>
           <div class="kpi">
-            <div class="k-lbl">Current Job Status</div>
+            <div class="k-lbl">Job State</div>
             <div class="k-val" id="kpiStatus" style="font-size:18px;">IDLE</div>
-            <div class="k-sub" id="kpiJobId">—</div>
+            <div class="k-sub" id="kpiJobId">No job selected</div>
           </div>
         </div>
 
         <section class="panel">
-          <h3>
-            <span id="deckTitle">Page Routing & Extraction Deck</span>
-            <span class="muted" id="deckMeta">Select a completed job to inspect every page</span>
-          </h3>
-          <div class="pages-deck" id="pagesDeck">
-            <div class="muted">No pages inspected yet.</div>
+          <div class="deck-toolbar">
+            <div>
+              <h3 id="deckTitle" style="margin:0;font-size:15px;">Page Routing & Side-by-Side Inspector</h3>
+              <span class="muted" id="deckMeta">Select a sample or uploaded job to compare source pages and extracted text</span>
+            </div>
+            <div class="filter-pills" id="filterPills">
+              <button class="fpill active" onclick="setClassFilter('ALL', this)">All</button>
+              <button class="fpill" onclick="setClassFilter('DIGITAL', this)">Digital</button>
+              <button class="fpill" onclick="setClassFilter('SCANNED', this)">Scanned</button>
+              <button class="fpill" onclick="setClassFilter('UNCERTAIN', this)">Uncertain</button>
+              <button class="fpill" onclick="setClassFilter('BLANK', this)">Blank</button>
+            </div>
           </div>
 
-          <div class="tabs">
+          <div class="pages-deck" id="pagesDeck">
+            <div class="muted">No pages inspected yet. Click any sample on the left to watch live routing.</div>
+          </div>
+
+          <div class="inspector-bar">
             <div class="tabs-left">
               <button class="tab active" onclick="setTab('merged', this)">Extracted Text</button>
               <button class="tab" onclick="setTab('embedded', this)">Raw Embedded (CPU)</button>
@@ -555,52 +909,98 @@
               <button class="tab" onclick="setTab('meta', this)">Audit Metadata JSON</button>
             </div>
             <div class="tabs-actions">
+              <button class="btn-ghost btn" id="copyBtn" onclick="copyCurrentText()" disabled>Copy Text</button>
               <button class="btn-ghost btn" id="dlTxtBtn" onclick="downloadExport('txt')" disabled>Download .txt</button>
               <button class="btn-ghost btn" id="dlJsonBtn" onclick="downloadExport('json')" disabled>Download .json</button>
             </div>
           </div>
+
           <div class="compare-grid">
             <div class="preview-pane">
-              <div class="preview-frame">
-                <img id="pagePreviewImg" alt="Rendered PDF page preview" />
-                <span class="muted" id="pagePreviewPlaceholder">Page preview appears here when a page card is selected.</span>
+              <div class="preview-toolbar">
+                <span id="pagePreviewCaption">Source PDF Page Preview</span>
+                <div style="display:flex;gap:5px;align-items:center;">
+                  <button class="btn-ghost btn" id="prevPageBtn" onclick="stepPage(-1)" disabled title="Previous page (Left Arrow)">←</button>
+                  <button class="btn-ghost btn" id="nextPageBtn" onclick="stepPage(1)" disabled title="Next page (Right Arrow)">→</button>
+                  <button class="btn-ghost btn" id="zoomBtn" onclick="togglePreviewZoom()">Zoom</button>
+                </div>
               </div>
-              <div class="muted" id="pagePreviewCaption" style="margin-top:6px;">Visual source preview (PDF page PNG)</div>
+              <div class="preview-frame">
+                <img id="pagePreviewImg" alt="Rendered PDF page preview" onclick="togglePreviewZoom()" />
+                <span class="muted" id="pagePreviewPlaceholder">Rendered PDF page appears here alongside extracted text.</span>
+              </div>
             </div>
-            <pre class="codebox" id="pageContentBox">Select a page card above to inspect its extracted text, routing classification, execution device, and provenance metadata.</pre>
+
+            <pre class="codebox" id="pageContentBox">Select a page card above to inspect its extracted text, routing classification, execution device, and provenance metadata.
+
+Tip: Use Left / Right arrow keys to step across pages quickly.</pre>
           </div>
         </section>
-      </div>
+
+        <details class="trace-drawer">
+          <summary>Live HTTP & cURL Request Trace</summary>
+          <pre class="codebox" id="apiTraceBox">Ready. Select a PDF or sample to execute POST /api/v1/documents.</pre>
+        </details>
+      </main>
     </div>
   </div>
 
+  <div class="toast" id="toastEl"></div>
+
   <script>
+    const SAMPLE_META = {
+      "01_digital_invoice.pdf": { label: "Digital Invoice", tag: "DIGITAL" },
+      "02_scanned_clean.pdf": { label: "Clean Scanned Cert", tag: "SCANNED" },
+      "03_scanned_noisy_skewed.pdf": { label: "Noisy & Skewed Scan", tag: "DESKEW" },
+      "04_blank_pages.pdf": { label: "Blank Sheets", tag: "BLANK" },
+      "05_uncertain_mixed.pdf": { label: "Mixed Vector + Scan", tag: "HYBRID" },
+      "06_uncertain_mojibake.pdf": { label: "Broken Font CMap", tag: "MOJIBAKE" },
+      "07_mixed_packet.pdf": { label: "4-Page Mixed Packet", tag: "ALL 4" },
+    };
+
     let selectedFiles = [];
     let currentJobId = null;
     let currentJobPages = [];
     let selectedPageIndex = 0;
     let activeTab = "merged";
-    let tiltEnabled = true;
+    let classFilter = "ALL";
+    let tiltEnabled = false;
     let previewObjectUrl = null;
     let previewSeq = 0;
+    let toastTimer = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toastEl");
+      el.textContent = msg;
+      el.className = "toast show" + (isError ? " err" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = "toast"; }, 2600);
+    }
 
     const stageCard = document.getElementById("stageCard");
     const stage3D = document.getElementById("stage3D");
     stageCard.addEventListener("mousemove", (e) => {
       if (!tiltEnabled) return;
       const r = stageCard.getBoundingClientRect();
-      const dx = ((e.clientX - r.left) / r.width - 0.5) * 8;
-      const dy = ((e.clientY - r.top) / r.height - 0.5) * -6;
+      const dx = ((e.clientX - r.left) / r.width - 0.5) * 6;
+      const dy = ((e.clientY - r.top) / r.height - 0.5) * -4;
       stage3D.style.transform = `rotateX(${dy.toFixed(2)}deg) rotateY(${dx.toFixed(2)}deg)`;
     });
     stageCard.addEventListener("mouseleave", () => {
-      if (tiltEnabled) stage3D.style.transform = "rotateX(8deg) rotateY(-4deg)";
+      stage3D.style.transform = tiltEnabled ? "rotateX(4deg) rotateY(-2deg)" : "none";
     });
 
     function toggle3DTilt() {
       tiltEnabled = !tiltEnabled;
-      document.getElementById("tiltToggle").textContent = `3D Perspective: ${tiltEnabled ? "ON" : "OFF"}`;
-      stage3D.style.transform = tiltEnabled ? "rotateX(8deg) rotateY(-4deg)" : "none";
+      document.getElementById("tiltToggle").textContent = `3D Stage: ${tiltEnabled ? "ON" : "OFF"}`;
+      stage3D.style.transform = tiltEnabled ? "rotateX(4deg) rotateY(-2deg)" : "none";
+    }
+
+    function togglePreviewZoom() {
+      const img = document.getElementById("pagePreviewImg");
+      if (img.style.display === "none") return;
+      const z = img.classList.toggle("zoomed");
+      document.getElementById("zoomBtn").textContent = z ? "Fit" : "Zoom";
     }
 
     function authHeaders() {
@@ -617,8 +1017,8 @@
         const ok = res.ok && data.status === "ready";
         dot.className = "dot " + (ok ? "ok" : "err");
         txt.textContent = ok
-          ? "Ready · PG + Redis + S3"
-          : `Degraded (${Object.entries(data.checks || {}).filter(([,v]) => !v).map(([k]) => k).join(", ")})`;
+          ? "Ready · PG · Redis · S3"
+          : `Degraded (${Object.entries(data.checks || {}).filter(([, v]) => !v).map(([k]) => k).join(", ")})`;
       } catch {
         dot.className = "dot err";
         txt.textContent = "API Unreachable";
@@ -637,9 +1037,19 @@
         }
         container.innerHTML = "";
         for (const s of samples) {
+          const meta = SAMPLE_META[s.filename] || { label: s.filename, tag: "PDF" };
+          const sizeStr = s.size_bytes >= 1024 * 1024
+            ? `${(s.size_bytes / (1024 * 1024)).toFixed(1)} MB`
+            : `${Math.max(1, Math.round(s.size_bytes / 1024))} KB`;
           const btn = document.createElement("button");
-          btn.className = "chip";
-          btn.textContent = `${s.filename} (${Math.max(1, Math.round(s.size_bytes / 1024))} KB)`;
+          btn.className = "sample-btn";
+          btn.innerHTML = `
+            <div>
+              <div style="font-weight:600;">${meta.label}</div>
+              <div class="muted">${s.filename} · ${sizeStr}</div>
+            </div>
+            <span class="sample-tag">${meta.tag}</span>
+          `;
           btn.onclick = () => runSamplePdf(s.filename);
           container.appendChild(btn);
         }
@@ -661,27 +1071,37 @@
 
     function setFiles(files) {
       selectedFiles = files.filter((f) => f.name.toLowerCase().endsWith(".pdf"));
+      renderQueuedFiles();
+    }
+
+    function removeQueuedFile(idx) {
+      selectedFiles.splice(idx, 1);
+      renderQueuedFiles();
+    }
+
+    function renderQueuedFiles() {
+      const box = document.getElementById("queuedFiles");
       const btn = document.getElementById("uploadBtn");
+      box.innerHTML = "";
+      selectedFiles.forEach((f, idx) => {
+        const pill = document.createElement("span");
+        pill.className = "file-pill";
+        pill.innerHTML = `<span>${f.name}</span><button title="Remove" onclick="removeQueuedFile(${idx})">×</button>`;
+        box.appendChild(pill);
+      });
       btn.disabled = selectedFiles.length === 0;
-      btn.textContent = selectedFiles.length > 1
-        ? `Upload ${selectedFiles.length} PDFs`
-        : "Upload & Trace";
-      if (selectedFiles.length) {
-        document.getElementById("stageStatusText").textContent = `Ready to upload ${selectedFiles.map((f) => f.name).join(", ")}`;
-      }
+      btn.textContent = selectedFiles.length > 1 ? `Upload ${selectedFiles.length} PDFs` : "Upload & Inspect";
     }
 
     async function runSamplePdf(filename) {
-      const trace = document.getElementById("apiTraceBox");
-      trace.textContent = `Fetching built-in sample ${filename}...`;
+      showToast(`Loading sample ${filename}...`);
       const res = await fetch(`/api/v1/workbench/samples/${encodeURIComponent(filename)}`);
       if (!res.ok) {
-        trace.textContent = `Failed to load sample ${filename}: HTTP ${res.status}`;
+        showToast(`Failed to load sample (HTTP ${res.status})`, true);
         return;
       }
       const blob = await res.blob();
-      const file = new File([blob], filename, { type: "application/pdf" });
-      await processBatch([file]);
+      await processBatch([new File([blob], filename, { type: "application/pdf" })]);
     }
 
     async function uploadSelectedFiles() {
@@ -714,7 +1134,7 @@
         document.getElementById("conn3").classList.add("flowing");
         document.getElementById("conn4").classList.add("flowing");
         document.getElementById("nodeResult").classList.add("active");
-        document.getElementById("statInspect").textContent = `${info.total_pages || 0} pages queued`;
+        document.getElementById("statInspect").textContent = `${info.total_pages || 0} pages (${info.progress_percent || 0}%)`;
       } else if (phase === "terminal") {
         nodes.forEach((id) => document.getElementById(id).classList.add("done"));
         document.getElementById("statResult").textContent = `${info.status} (${info.completed_pages}/${info.total_pages})`;
@@ -740,6 +1160,7 @@
 
         let url = `/api/v1/documents?reprocess=${reprocess}`;
         if (webhook) url += `&webhook_url=${encodeURIComponent(webhook)}`;
+
         const t0 = performance.now();
         const res = await fetch(url, { method: "POST", headers, body: form });
         const dt = Math.round(performance.now() - t0);
@@ -747,17 +1168,19 @@
 
         document.getElementById("apiTraceBox").textContent =
           `POST ${url} (${f.name}) -> HTTP ${res.status} (${dt} ms)\n` +
-          `curl.exe -X POST "http://localhost:8088${url}" -H "Authorization: Bearer <token>" -F "file=@${f.name}"\n\n` +
+          `curl.exe -X POST "http://127.0.0.1:8088${url}" -H "Authorization: Bearer <token>" -F "file=@${f.name}"\n\n` +
           JSON.stringify(body, null, 2);
 
         if (res.status === 202 && body.job_id) {
           lastJobId = body.job_id;
           setPipelineVisual("accepted", body);
           document.getElementById("stageStatusText").textContent =
-            `Uploaded ${i + 1}/${files.length}: ${f.name} -> job ${body.job_id}`;
+            `Accepted ${i + 1}/${files.length}: ${f.name} -> job ${body.job_id.slice(0, 8)}...`;
+          showToast(`Accepted ${f.name} (202)`);
         } else {
-          document.getElementById("stageStatusText").textContent =
-            `Rejected (${res.status}): ${body.detail || JSON.stringify(body)}`;
+          const reason = body.detail || body.message || JSON.stringify(body);
+          document.getElementById("stageStatusText").textContent = `Rejected (${res.status}): ${reason}`;
+          showToast(`Rejected (${res.status}): ${reason}`, true);
           break;
         }
       }
@@ -768,7 +1191,8 @@
     }
 
     async function pollAndDisplayJob(jobId) {
-      document.getElementById("kpiJobId").textContent = jobId.slice(0, 8) + "...";
+      currentJobId = jobId;
+      document.getElementById("kpiJobId").textContent = `ID ${jobId.slice(0, 8)}...`;
       for (let attempt = 0; attempt < 90; attempt++) {
         const res = await fetch(`/api/v1/jobs/${jobId}`, { headers: authHeaders() });
         if (!res.ok) break;
@@ -783,7 +1207,7 @@
           return;
         }
         setPipelineVisual("processing", st);
-        await new Promise((r) => setTimeout(r, 1000));
+        await new Promise((r) => setTimeout(r, 900));
       }
     }
 
@@ -800,10 +1224,14 @@
       currentJobId = jobId;
       currentJobPages = data.pages || [];
       selectedPageIndex = 0;
-      document.getElementById("dlTxtBtn").disabled = !currentJobPages.length;
-      document.getElementById("dlJsonBtn").disabled = !currentJobPages.length;
+      classFilter = "ALL";
+      syncFilterPills();
 
-      // Calculate real observed efficiency metrics
+      const hasPages = currentJobPages.length > 0;
+      document.getElementById("dlTxtBtn").disabled = !hasPages;
+      document.getElementById("dlJsonBtn").disabled = !hasPages;
+      document.getElementById("copyBtn").disabled = !hasPages;
+
       const counts = { DIGITAL: 0, SCANNED: 0, UNCERTAIN: 0, BLANK: 0 };
       let cpuMs = 0, ocrMs = 0, confSum = 0, confN = 0;
       const devices = new Set();
@@ -825,26 +1253,28 @@
       document.getElementById("cntUncertain").textContent = counts.UNCERTAIN;
       document.getElementById("cntBlank").textContent = counts.BLANK;
 
-      if (counts.DIGITAL > 0) document.getElementById("laneDigital").classList.add("lit");
-      if (counts.SCANNED > 0) document.getElementById("laneScanned").classList.add("lit");
-      if (counts.UNCERTAIN > 0) document.getElementById("laneUncertain").classList.add("lit");
-      if (counts.BLANK > 0) document.getElementById("laneBlank").classList.add("lit");
-
       const total = currentJobPages.length || 1;
+      document.getElementById("splitBar").innerHTML = `
+        <div class="sb-dig" style="width:${(counts.DIGITAL / total) * 100}%"></div>
+        <div class="sb-blank" style="width:${(counts.BLANK / total) * 100}%"></div>
+        <div class="sb-scan" style="width:${(counts.SCANNED / total) * 100}%"></div>
+        <div class="sb-unc" style="width:${(counts.UNCERTAIN / total) * 100}%"></div>
+      `;
+
       const avoidedPct = (((counts.DIGITAL + counts.BLANK) / total) * 100).toFixed(1);
       document.getElementById("kpiAvoided").textContent = `${avoidedPct}%`;
       document.getElementById("kpiAvoidedSub").textContent =
-        `${counts.DIGITAL + counts.BLANK}/${currentJobPages.length} pages skipped OCR`;
+        `${counts.DIGITAL + counts.BLANK}/${currentJobPages.length} skipped OCR`;
       document.getElementById("kpiTime").textContent = `${cpuMs} / ${ocrMs} ms`;
       document.getElementById("kpiTimeSub").textContent = "CPU extract vs. OCR vision";
-      document.getElementById("kpiConf").textContent = confN ? `${((confSum / confN) * 100).toFixed(1)}%` : "100% (Digital)";
+      document.getElementById("kpiConf").textContent = confN ? `${((confSum / confN) * 100).toFixed(1)}%` : "100%";
       document.getElementById("kpiDeviceSub").textContent = `Device: ${devices.size ? Array.from(devices).join(", ") : "none"}`;
       document.getElementById("kpiStatus").textContent = data.status;
       document.getElementById("kpiJobId").textContent = data.filename;
       document.getElementById("deckTitle").textContent = `Extracted Pages — ${data.filename}`;
       document.getElementById("deckMeta").textContent = `${data.total_items} pages · ${data.status}`;
       document.getElementById("stageStatusText").textContent =
-        `Completed ${data.filename}: ${avoidedPct}% pages avoided OCR (${counts.DIGITAL} digital, ${counts.BLANK} blank, ${counts.SCANNED} scanned, ${counts.UNCERTAIN} hybrid)`;
+        `${data.filename}: ${avoidedPct}% skipped OCR (${counts.DIGITAL} digital, ${counts.BLANK} blank, ${counts.SCANNED} scanned, ${counts.UNCERTAIN} hybrid)`;
 
       setPipelineVisual("terminal", statusObj || {
         status: data.status,
@@ -852,9 +1282,49 @@
         completed_pages: currentJobPages.filter((p) => p.status === "COMPLETED").length,
       });
 
+      if (counts.DIGITAL > 0) document.getElementById("laneDigital").classList.add("lit");
+      if (counts.SCANNED > 0) document.getElementById("laneScanned").classList.add("lit");
+      if (counts.UNCERTAIN > 0) document.getElementById("laneUncertain").classList.add("lit");
+      if (counts.BLANK > 0) document.getElementById("laneBlank").classList.add("lit");
+
       renderPagesDeck();
       renderSelectedPage();
     }
+
+    function syncFilterPills() {
+      document.querySelectorAll("#filterPills .fpill").forEach((el) => {
+        const val = el.textContent.trim().toUpperCase();
+        el.classList.toggle("active", val === classFilter);
+      });
+    }
+
+    function setClassFilter(cls) {
+      classFilter = (classFilter === cls && cls !== "ALL") ? "ALL" : cls;
+      syncFilterPills();
+      const firstMatch = currentJobPages.findIndex((p) => classFilter === "ALL" || p.classification === classFilter);
+      if (firstMatch >= 0) selectedPageIndex = firstMatch;
+      renderPagesDeck();
+      renderSelectedPage();
+    }
+
+    function stepPage(delta) {
+      if (!currentJobPages.length) return;
+      const visible = currentJobPages
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => classFilter === "ALL" || p.classification === classFilter);
+      if (!visible.length) return;
+      const curPos = Math.max(0, visible.findIndex((item) => item.idx === selectedPageIndex));
+      const nextPos = Math.min(visible.length - 1, Math.max(0, curPos + delta));
+      selectedPageIndex = visible[nextPos].idx;
+      renderPagesDeck();
+      renderSelectedPage();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      if (e.key === "ArrowLeft") stepPage(-1);
+      if (e.key === "ArrowRight") stepPage(1);
+    });
 
     function renderPagesDeck() {
       const deck = document.getElementById("pagesDeck");
@@ -864,12 +1334,13 @@
       }
       deck.innerHTML = "";
       currentJobPages.forEach((p, idx) => {
+        if (classFilter !== "ALL" && p.classification !== classFilter) return;
         const card = document.createElement("div");
         card.className = `page-card-3d ${p.classification} ${idx === selectedPageIndex ? "selected" : ""}`;
         card.onclick = () => { selectedPageIndex = idx; renderPagesDeck(); renderSelectedPage(); };
         const chars = (p.extracted_text || "").length;
         card.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
             <strong>Page ${p.page_number}</strong>
             <span class="badge b-${p.classification}">${p.classification}</span>
           </div>
@@ -889,10 +1360,17 @@
 
     function renderSelectedPage() {
       const box = document.getElementById("pageContentBox");
+      const prevBtn = document.getElementById("prevPageBtn");
+      const nextBtn = document.getElementById("nextPageBtn");
       if (!currentJobPages.length) {
         box.textContent = "No page data available.";
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
         return;
       }
+      prevBtn.disabled = selectedPageIndex <= 0;
+      nextBtn.disabled = selectedPageIndex >= currentJobPages.length - 1;
+
       const p = currentJobPages[selectedPageIndex];
       const meta = p.extraction_metadata || {};
       if (activeTab === "merged") {
@@ -904,7 +1382,6 @@
       } else {
         box.textContent = JSON.stringify(p, null, 2);
       }
-
       loadPagePreview(currentJobId, p);
     }
 
@@ -912,10 +1389,12 @@
       const imgEl = document.getElementById("pagePreviewImg");
       const phEl = document.getElementById("pagePreviewPlaceholder");
       const capEl = document.getElementById("pagePreviewCaption");
+      imgEl.classList.remove("zoomed");
+      document.getElementById("zoomBtn").textContent = "Zoom";
       if (!jobId || !pageObj) {
         imgEl.style.display = "none";
         phEl.style.display = "inline";
-        phEl.textContent = "Page preview appears here when a page card is selected.";
+        phEl.textContent = "Rendered PDF page appears here alongside extracted text.";
         return;
       }
       const reqId = ++previewSeq;
@@ -944,13 +1423,23 @@
       }
     }
 
+    async function copyCurrentText() {
+      const txt = document.getElementById("pageContentBox").textContent || "";
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Copied page text to clipboard");
+      } catch {
+        showToast("Clipboard permission unavailable", true);
+      }
+    }
+
     async function downloadExport(format) {
       if (!currentJobId) return;
       const res = await fetch(`/api/v1/jobs/${currentJobId}/export?format=${format}&include_partial=true`, {
         headers: authHeaders(),
       });
       if (!res.ok) {
-        document.getElementById("apiTraceBox").textContent = `Export (${format}) failed: HTTP ${res.status}`;
+        showToast(`Export (${format}) failed: HTTP ${res.status}`, true);
         return;
       }
       const blob = await res.blob();
@@ -965,6 +1454,7 @@
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+      showToast(`Downloaded ${fname}`);
     }
 
     async function refreshJobsList() {
@@ -972,31 +1462,32 @@
       try {
         const res = await fetch("/api/v1/jobs?limit=15", { headers: authHeaders() });
         if (!res.ok) {
-          list.innerHTML = `<div class="muted">Auth required or unavailable (HTTP ${res.status})</div>`;
+          list.innerHTML = `<div class="muted">Enter valid Bearer token to view jobs (HTTP ${res.status}).</div>`;
           return;
         }
         const data = await res.json();
         const items = data.items || [];
         if (!items.length) {
-          list.innerHTML = '<div class="muted">No jobs submitted yet for this token.</div>';
+          list.innerHTML = '<div class="muted">No jobs yet for this token. Upload a PDF or click a sample!</div>';
           return;
         }
         list.innerHTML = "";
         for (const j of items) {
           const row = document.createElement("div");
-          row.className = "job-row";
+          row.className = "job-row" + (j.job_id === currentJobId ? " active-job" : "");
           row.onclick = () => pollAndDisplayJob(j.job_id);
+          const bCls = j.status === "COMPLETED" ? "DIGITAL" : j.status === "FAILED" ? "FAILED" : "SCANNED";
           row.innerHTML = `
-            <div>
-              <strong>${j.filename}</strong>
+            <div style="min-width:0;">
+              <div class="job-name">${j.filename}</div>
               <div class="muted">${j.job_id.slice(0, 8)}… · ${j.completed_pages}/${j.total_pages} pages</div>
             </div>
-            <span class="badge b-${j.status === "COMPLETED" ? "DIGITAL" : j.status === "FAILED" ? "UNCERTAIN" : "SCANNED"}">${j.status}</span>
+            <span class="badge b-${bCls}">${j.status}</span>
           `;
           list.appendChild(row);
         }
       } catch {
-        list.innerHTML = '<div class="muted">Unable to load jobs.</div>';
+        list.innerHTML = '<div class="muted">Unable to reach API for job list.</div>';
       }
     }
 
