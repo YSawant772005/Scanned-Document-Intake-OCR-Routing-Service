@@ -124,6 +124,80 @@ def _quad_to_bbox(raw_box: Any) -> list[float]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
+def _seg_geom(seg: dict[str, Any]) -> tuple[float, float, float, float, float]:
+    bbox = seg.get("bbox")
+    if not isinstance(bbox, list | tuple) or len(bbox) != 4:
+        return 0.0, 0.0, 0.0, 0.0, 1.0
+    x0, y0, x1, y1 = (float(bbox[0]), float(bbox[1]), float(bbox[2]), float(bbox[3]))
+    height = max(1.0, y1 - y0)
+    y_center = 0.5 * (y0 + y1)
+    return x0, x1, y_center, y0, height
+
+
+def _sort_and_format_ocr_segments(
+    segments: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], str]:
+    """Group OCR boxes into horizontal y-bands and sort left-to-right per row."""
+    if not segments:
+        return [], ""
+
+    ordered = sorted(
+        segments,
+        key=lambda seg: (_seg_geom(seg)[2], _seg_geom(seg)[0]),
+    )
+
+    rows: list[list[dict[str, Any]]] = []
+    row_centers: list[float] = []
+    row_heights: list[float] = []
+
+    for seg in ordered:
+        _x0, _x1, cy, _y0, h = _seg_geom(seg)
+        if not rows:
+            rows.append([seg])
+            row_centers.append(cy)
+            row_heights.append(h)
+            continue
+
+        cur_center = row_centers[-1]
+        cur_height = row_heights[-1]
+        tol = max(cur_height, h) * 0.5
+        if abs(cy - cur_center) <= tol:
+            cur_row = rows[-1]
+            cur_row.append(seg)
+            n = len(cur_row)
+            row_centers[-1] = ((cur_center * (n - 1)) + cy) / n
+            row_heights[-1] = ((cur_height * (n - 1)) + h) / n
+        else:
+            rows.append([seg])
+            row_centers.append(cy)
+            row_heights.append(h)
+
+    sorted_segments: list[dict[str, Any]] = []
+    lines: list[str] = []
+    for row in rows:
+        row.sort(key=lambda seg: _seg_geom(seg)[0])
+        sorted_segments.extend(row)
+        parts: list[str] = []
+        prev_x1: float | None = None
+        prev_h = 12.0
+        for seg in row:
+            text_val = str(seg.get("text", "")).strip()
+            if not text_val:
+                continue
+            x0, x1, _cy, _y0, h = _seg_geom(seg)
+            if prev_x1 is not None:
+                gap = x0 - prev_x1
+                sep = "    " if gap > max(16.0, 0.8 * max(prev_h, h)) else " "
+                parts.append(sep)
+            parts.append(text_val)
+            prev_x1 = max(prev_x1 or x1, x1)
+            prev_h = h
+        if parts:
+            lines.append("".join(parts))
+
+    return sorted_segments, "\n".join(lines)
+
+
 def _build_page_output(
     segments: list[dict[str, Any]],
     *,
@@ -131,15 +205,15 @@ def _build_page_output(
     extraction_method: ExtractionMethod,
     duration_ms: int,
 ) -> OCRPageOutput:
-    text = "\n".join(seg["text"] for seg in segments)
+    ordered_segments, text = _sort_and_format_ocr_segments(segments)
     confidence = (
-        round(sum(float(seg["confidence"]) for seg in segments) / len(segments), 6)
-        if segments
+        round(sum(float(seg["confidence"]) for seg in ordered_segments) / len(ordered_segments), 6)
+        if ordered_segments
         else 0.0
     )
     return OCRPageOutput(
         text=text,
-        segments=segments,
+        segments=ordered_segments,
         confidence_score=confidence,
         execution_device=execution_device,
         extraction_method=extraction_method,

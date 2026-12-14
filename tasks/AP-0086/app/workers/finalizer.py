@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.database.models import Job, Page
 from app.services.admission import adjust_backlog_counts_sync
+from app.services.webhook import enqueue_job_webhook_outbox_sync
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ def get_sync_redis_client(settings: Settings | None = None) -> redis.Redis | Non
 
 def propagate_followers(session: Session, parent_job: Job) -> None:
     """Propagate terminal outcome and cloned pages to coalesced WAITING_DEDUP followers."""
+    enqueue_job_webhook_outbox_sync(session, parent_job)
     followers = list(
         session.scalars(
             select(Job)
@@ -69,6 +71,7 @@ def propagate_followers(session: Session, parent_job: Job) -> None:
         follower.error_message = parent_job.error_message
         follower.started_at = parent_job.started_at
         follower.completed_at = terminal_at
+        enqueue_job_webhook_outbox_sync(session, follower)
 
         if parent_pages:
             for src in parent_pages:

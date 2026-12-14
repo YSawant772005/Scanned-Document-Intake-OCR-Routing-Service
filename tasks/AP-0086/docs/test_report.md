@@ -13,30 +13,35 @@
 ## 2. Host Unit Tests & Static Checks
 
 - **Command**: `.venv\Scripts\python.exe -m pytest tests/unit -v`
-- **Status**: **PASSED (`25 passed` in `6.54s`)**
+- **Status**: **PASSED (`35 passed` in `15.25s`)**
 - **Coverage Summary**:
   - `tests/unit/test_admission.py`: 3 passed (Redis Lua concurrent burst ceiling, `429` rate limit & `503` hysteresis, Redis-down serialized PG `admission_state` fallback).
-  - `tests/unit/test_cpu_extractor_and_preprocessor.py`: 3 passed (reading-order extraction, DPI clamp `<= MAX_RENDER_PIXELS`, conditional preprocessing).
-  - `tests/unit/test_ocr_engine.py`: 4 passed (`MockOCRProvider` OOM batch-halving & single-image fail, `RapidOCRProvider` mocked, `PaddleOCRProvider` mocked `cuda:0` vs `cpu`, Rule 4 zero DB/storage import check).
+  - `tests/unit/test_cpu_extractor_and_preprocessor.py`: 4 passed (reading-order extraction, DPI clamp `<= MAX_RENDER_PIXELS`, conditional preprocessing, coarse `0°/90°/180°/270°` orientation correction).
+  - `tests/unit/test_gate2_regressions.py`: 2 passed (LF bootstrap script check, Mode B GPU batch benchmark non-GPU refusal guard).
+  - `tests/unit/test_ocr_engine.py`: 5 passed (`MockOCRProvider` OOM batch-halving & single-image fail, `RapidOCRProvider` mocked, `PaddleOCRProvider` mocked `cuda:0` vs `cpu`, Rule 4 zero DB/storage import check, row-aware `y`-band table & multi-column OCR ordering).
   - `tests/unit/test_pdf_inspector.py`: 3 passed (`BLANK`, `DIGITAL`, `SCANNED`, `UNCERTAIN` mixed & Vera.ttf mojibake, `PDFValidationError` checks).
   - `tests/unit/test_security_and_logging.py`: 4 passed (Bearer SHA-256 + rotation, GPU signer token, filename sanitization, log redaction).
   - `tests/unit/test_text_merger.py`: 2 passed (Rule 10 dual-source preservation, normalized bbox overlap, broken-font OCR supplementation).
   - `tests/unit/test_upload_streaming.py`: 3 passed (`415`, `413`, `408` slow-rate/chunk timeout, temp-file cleanup & lease release).
+  - `tests/unit/test_webhook.py`: 3 passed (SSRF IP/scheme/DNS validation, API `422` pre-upload block, idempotent webhook delivery).
+  - `tests/unit/test_workbench_and_jobs_list.py`: 3 passed (`/workbench`, `GET /api/v1/jobs`, `GET /api/v1/jobs/{job_id}/pages/{page_number}/preview`, `GET /api/v1/jobs/{job_id}/export`).
   - `tests/unit/test_workers_and_finalizer.py`: 3 passed (atomic `reconcile_job_completion`, `propagate_followers`, `CELERY_WORKER_ROLE=gpu` isolation).
-- **Linter**: `.venv\Scripts\ruff.exe check tests` -> **All checks passed!**
+- **Linter**: `.venv\Scripts\ruff.exe check app scripts tests` -> **All checks passed!**
 
 ---
 
 ## 3. Integration Tests (`tests/integration/test_e2e_pipeline.py`)
 
-- **Command**: `.venv\Scripts\python.exe -m pytest tests/integration -v`
-- **Status**: **PASSED (`5 passed` in `66.56s`)**
+- **Command**: `.venv\Scripts\python.exe -m pytest tests/integration -v` (latest run on Terminal Lite stack after schema migration `0002` and API upgrades)
+- **Status**: **PASSED (`7 passed` in `119.82s`)**
 - **Verified End-to-End Cases**:
-  1. `test_health_ready_and_metrics_cardinality`: `/api/v1/health`, `/api/v1/ready`, and `/metrics` low-cardinality labels (`job_id`, `document_id`, `page_id`, `filename` absent).
-  2. `test_e2e_mixed_digital_scanned_uncertain_blank_rotated_and_pagination`: 5-page mixed PDF (`DIGITAL` -> `CPU_PYMUPDF`/`cpu`, `SCANNED` -> `CPU_OCR_FALLBACK`/`cpu`, `UNCERTAIN` -> `HYBRID_MERGE` preserving `embedded_text` + `ocr_text`, `BLANK` -> `SKIPPED_BLANK`/`none`, rotated `SCANNED` -> `CPU_OCR_FALLBACK`), paginated `GET /api/v1/jobs/{job_id}/result?page_size=2` (`total_items=5`, `total_pages_pagination=3`).
-  3. `test_deduplication_reprocess_and_idempotency_key`: `Idempotency-Key` replay (`202` same `job_id`), `Idempotency-Key` hash mismatch (`409 Conflict`), SHA-256 `deduplicated=true` reuse, and `?reprocess=true` fresh execution.
-  4. `test_concurrent_waiting_dedup_coalescing`: 4 concurrent identical 4-page scanned uploads coalesced (`WAITING_DEDUP` / `coalesced=true`) and all reached `COMPLETED` with `total_pages=4`.
-  5. `test_async_invalid_pdf_transitions_to_failed_and_internal_presign`: corrupt PDF accepted `202` then transitioned `INSPECTING -> FAILED`; `POST /internal/v1/gpu/presign` rejected bad token (`401`), skipped already `COMPLETED` pages, and granted 300 s SigV4 presigned URL for `PENDING` page.
+  1. `test_three_plus_concurrent_uploads_coalesce_without_spawning_duplicate_pipeline`: Concurrent identical uploads coalesce via `WAITING_DEDUP` without duplicate inspection pipelines.
+  2. `test_health_ready_and_metrics_cardinality`: `/api/v1/health`, `/api/v1/ready`, and `/metrics` low-cardinality labels (`job_id`, `document_id`, `page_id`, `filename` absent).
+  3. `test_e2e_mixed_digital_scanned_uncertain_blank_rotated_and_pagination`: 5-page mixed PDF (`DIGITAL` -> `CPU_PYMUPDF`/`cpu`, `SCANNED` -> `CPU_OCR_FALLBACK`/`cpu`, `UNCERTAIN` -> `HYBRID_MERGE` preserving `embedded_text` + `ocr_text`, `BLANK` -> `SKIPPED_BLANK`/`none`, rotated `SCANNED` -> `CPU_OCR_FALLBACK`), paginated `GET /api/v1/jobs/{job_id}/result?page_size=2` (`total_items=5`, `total_pages_pagination=3`).
+  4. `test_deduplication_reprocess_and_idempotency_key`: `Idempotency-Key` replay (`202` same `job_id`), `Idempotency-Key` hash mismatch (`409 Conflict`), SHA-256 `deduplicated=true` reuse, and `?reprocess=true` fresh execution.
+  5. `test_concurrent_waiting_dedup_coalescing`: 4 concurrent identical 4-page scanned uploads coalesced (`WAITING_DEDUP` / `coalesced=true`) and all reached `COMPLETED` with `total_pages=4`.
+  6. `test_async_invalid_pdf_transitions_to_failed_and_internal_presign`: corrupt PDF accepted `202` then transitioned `INSPECTING -> FAILED`; `POST /internal/v1/gpu/presign` rejected bad token (`401`), skipped already `COMPLETED` pages, and granted 300 s SigV4 presigned URL for `PENDING` page.
+  7. `test_rotated_scan_preview_export_and_ssrf_guard`: 90°-rotated scanned PDF restored and OCR'd E2E, `GET /api/v1/jobs/{job_id}/pages/2/preview?dpi=150` returned `image/png` (`200`), `GET /api/v1/jobs/{job_id}/export?format=txt|json` returned valid downloads (`200`), and SSRF `webhook_url=http://169.254.169.254/...` rejected (`422 invalid_webhook_url`).
 
 ---
 
@@ -57,13 +62,13 @@
 
 ## 5. PostgreSQL Backup & Restore Verification (`scripts/verify_backup_restore.py`)
 
-- **Command**: `.venv\Scripts\python.exe scripts/verify_backup_restore.py`
+- **Command**: `.venv\Scripts\python.exe scripts/verify_backup_restore.py --host 127.0.0.1 --port 15432 --use-docker always`
 - **Status**: **PASSED**
 - **Measured Evidence**:
-  - Backend auto-selected: `docker` (`postgres:16-alpine` container binaries matching server PG 16)
-  - Dump size: `148,157` bytes
-  - Exact source & restored row-count parity across all 6 tables: `documents=55`, `jobs=43`, `pages=83`, `processing_attempts=60`, `outbox_events=73`, `admission_state=1`
-  - Alembic verification: `current=0001_initial_schema == head=0001_initial_schema`
+  - Backend: `docker` (`postgres:16-alpine` container binaries matching server PG 16)
+  - Dump size: `1,737,986` bytes
+  - Exact source & restored row-count parity across all 6 tables: `documents=429`, `jobs=420`, `pages=720`, `processing_attempts=501`, `outbox_events=644`, `admission_state=1`
+  - Alembic verification: `current=0002_add_job_webhook_url == head=0002_add_job_webhook_url`
 
 ---
 
@@ -72,14 +77,14 @@
 - **Commands**:
   - `.venv\Scripts\python.exe scripts/generate_dataset.py --out sample_data`
   - `.venv\Scripts\python.exe scripts/evaluate_accuracy.py --dataset sample_data --output sample_outputs/accuracy_report.json`
-- **Status**: **PASSED** (`sample_outputs/accuracy_report.json`)
+- **Status**: **PASSED** (`sample_outputs/accuracy_report.json`, at `DEFAULT_OCR_DPI=300`)
 - **Provider & Device**: `rapidocr` (`ocr_use_gpu=false`, observed devices: `{'cpu': 13, 'none': 3}`)
 - **Overall Metrics (16 Pages across 7 Synthetic PDFs)**:
   - **Page Routing Accuracy**: `100.00%` (`16/16` pages routed accurately across `DIGITAL`, `SCANNED`, `BLANK`, `UNCERTAIN`)
-  - **Overall CER**: `0.97%` (`0.0097`)
-  - **Overall WER**: `10.88%` (`0.1088`)
-  - **Per-Page Latency (ms)**: `Mean=6159.70`, `P50=8050.64`, `P95=11561.58`, `Max=14473.73`
-  - **Memory**: `tracemalloc_peak=187.85 MB`, `process_peak_rss=392.36 MB`
+  - **Overall CER**: `0.92%` (`0.0092`)
+  - **Overall WER**: `10.46%` (`0.1046`)
+  - **Per-Page Latency (ms)**: `Mean=4879.35`, `P50=6070.75`, `P95=10219.20`, `Max=11202.90`
+  - **Memory**: `tracemalloc_peak=218.51 MB`, `process_peak_rss=392.22 MB`
 
 | Archetype | Pages | Routing Accuracy | CER | WER |
 |---|---|---|---|---|
@@ -88,7 +93,9 @@
 | `scanned_clean` | 3 | 100.0% | 1.96% | 23.26% |
 | `scanned_noisy_skewed` | 2 | 100.0% | 0.43% | 3.23% |
 | `uncertain_mixed` | 3 | 100.0% | 1.21% | 15.00% |
-| `uncertain_mojibake` | 2 | 100.0% | 1.73% | 21.43% |
+| `uncertain_mojibake` | 2 | 100.0% | 1.30% | 17.86% |
+
+> **Mode B Cloud CUDA Boundary**: Local hardware has no dedicated NVIDIA GPU (`is_genuine_gpu=false`). `scripts/benchmark_gpu_batches.py` explicitly blocks non-GPU runs unless `--allow-non-gpu` is passed and measures real `batch_size=1,2,4,8` throughput and VRAM once executed on a remote CUDA host via `scripts/gpu_worker_bootstrap.sh`.
 
 ---
 

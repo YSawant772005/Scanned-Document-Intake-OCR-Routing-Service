@@ -101,3 +101,39 @@ def test_preprocessor_conditional_behavior() -> None:
     assert diag_crisp["contrast_std"] >= 35.0
     assert diag_crisp["preprocessed"] is False
     assert out_crisp == high_contrast_crisp_png
+
+
+def test_preprocessor_coarse_orientation_90_180_270() -> None:
+    import cv2
+    import numpy as np
+
+    upright_png = make_text_png_bytes(
+        [
+            "INVOICE HEADER SUMMARY",
+            "Customer: Meridian Health Systems Ltd",
+            "Amount Due: 4850.00 USD",
+            "Term: Net 30",
+            "Code: A1",
+        ],
+        bg_color=(255, 255, 255),
+        fg_color=(0, 0, 0),
+        rotate_deg=0.0,
+    )
+    arr = np.frombuffer(upright_png, dtype=np.uint8)
+    upright = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+
+    for rot_code, expected_correction in (
+        (cv2.ROTATE_90_CLOCKWISE, 270),
+        (cv2.ROTATE_90_COUNTERCLOCKWISE, 90),
+        (cv2.ROTATE_180, 180),
+    ):
+        rotated = cv2.rotate(upright, rot_code)
+        ok, enc = cv2.imencode(".png", rotated)
+        assert ok
+        proc_bytes, diag = preprocess_image_if_needed(enc.tobytes(), enabled=True)
+        assert diag["preprocessed"] is True
+        assert diag["coarse_rotation_deg"] == expected_correction
+        proc_arr = cv2.imdecode(np.frombuffer(proc_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+        # Sideways rotations restore portrait dimensions
+        if expected_correction in (90, 270):
+            assert proc_arr.shape[:2] == upright.shape[:2]

@@ -24,7 +24,7 @@ An asynchronous, fault-tolerant, cost-optimised PDF intake and intelligent page-
 The service ingests PDF uploads via multi-replica FastAPI instances behind Nginx, persists documents in MinIO/S3 and authoritative state in PostgreSQL (via PgBouncer transaction pooling), inspects every page with PyMuPDF (`fitz`), and routes pages selectively:
 
 - **`DIGITAL`** pages -> fast CPU embedded text extraction (`q.cpu`, `CPU_PYMUPDF`, `execution_device="cpu"`).
-- **`SCANNED`** pages -> on-demand PNG rendering (`DEFAULT_OCR_DPI=200`, clamped to `MAX_RENDER_PIXELS=16_000_000`) routed to isolated OCR workers (`q.gpu_ocr`, `GPU_PADDLEOCR` on remote CUDA `cuda:0` in Mode B or `CPU_OCR_FALLBACK` on `cpu` in Mode A).
+- **`SCANNED`** pages -> on-demand PNG rendering (`DEFAULT_OCR_DPI=300`, clamped to `MAX_RENDER_PIXELS=16_000_000`) with coarse `0°/90°/180°/270°` + fine `-18°..+18°` orientation correction routed to isolated OCR workers (`q.gpu_ocr`, `GPU_PADDLEOCR` on remote CUDA `cuda:0` in Mode B or `CPU_OCR_FALLBACK` on `cpu` in Mode A) with row-aware table & multi-column ordering.
 - **`BLANK`** pages -> skipped immediately during inspection (`SKIPPED_BLANK`, `execution_device="none"`).
 - **`UNCERTAIN`** / mixed pages (text + large raster image, low alphanumeric ratio, or broken-font mojibake) -> extracts embedded text during inspection, runs OCR on `q.gpu_ocr`, preserves **both** raw sources and bounding boxes in `extraction_metadata` JSONB, and builds deterministic reading-order text in `q.persist` (`HYBRID_MERGE`).
 
@@ -176,11 +176,13 @@ The bootstrap script explicitly unsets any `DATABASE_*` / `S3_*` credentials, au
 
 | Method & Path | Auth | Success | Description |
 |---|---|---|---|
-| `POST /api/v1/documents` | Bearer | `202` | Streams PDF in 64 KB chunks, checks `%PDF-` + size (`<= 50 MiB`) + admission control, deduplicates/coalesces SHA-256, commits `ACTIVE` + `PENDING` job + `OutboxEvent`. |
+| `POST /api/v1/documents` | Bearer | `202` | Streams PDF in 64 KB chunks, checks `%PDF-` + size (`<= 50 MiB`) + admission control, validates optional SSRF-guarded `webhook_url`, deduplicates/coalesces SHA-256, commits `ACTIVE` + `PENDING` job + `OutboxEvent`. |
 | `GET /api/v1/jobs` | Bearer | `200` | Paginated list of recent jobs owned by the authenticated tenant. |
 | `GET /api/v1/jobs/{job_id}` | Bearer (owner) | `200` | Returns job status, page counts, progress %, and timestamps (`404` if missing or wrong tenant). |
 | `GET /api/v1/jobs/{job_id}/result` | Bearer (owner) | `200` | Paginated (`page`, `page_size<=100`, `include_partial`) ordered page results with `classification`, `extraction_method`, `execution_device`, and `extraction_metadata`. |
-| `GET /workbench` | Public UI | `200` | Interactive 3D pipeline & extraction inspection workbench (uploads PDFs with your Bearer token). |
+| `GET /api/v1/jobs/{job_id}/pages/{page_number}/preview` | Bearer (owner) | `200` | Renders an on-demand visual PNG preview of any page directly from the stored original PDF. |
+| `GET /api/v1/jobs/{job_id}/export` | Bearer (owner) | `200` | Downloads full-document extracted results as `format=txt` or `format=json`. |
+| `GET /workbench` | Public UI | `200` | Interactive 3D pipeline UI with side-by-side visual PDF page preview, `.txt`/`.json` export, and webhook testing. |
 | `POST /internal/v1/gpu/presign` | `X-GPU-Signer-Token` | `200` | Claims/extends DB page lease, skips `COMPLETED`/`FAILED` pages, issues `attempt_token` + fresh 300 s presigned S3 GET URL. |
 | `GET /api/v1/health` | Public | `200` | Process liveness (`{"status": "ok"}`). |
 | `GET /api/v1/ready` | Public | `200` / `503` | Verifies DB, Redis, and MinIO/S3 connectivity (2 s timeouts). |
@@ -218,7 +220,7 @@ The bootstrap script explicitly unsets any `DATABASE_*` / `S3_*` credentials, au
 
 ```text
 tasks/AP-0086/
-├── alembic/                  # Alembic migrations (0001_initial_schema.py)
+├── alembic/                  # Alembic migrations (0001_initial_schema, 0002_add_job_webhook_url)
 ├── app/
 │   ├── api/                  # FastAPI routes (documents, jobs, internal, health)
 │   ├── core/                 # Config, security, logging redaction, metrics, exceptions
@@ -231,7 +233,7 @@ tasks/AP-0086/
 ├── docs/                     # Architecture, assets/, schema, API contracts, decision log, security, risks, perf, test report
 ├── sample_data/              # Generated synthetic evaluation PDFs + manifest.json
 ├── sample_outputs/           # Measured evaluation output (accuracy_report.json)
-├── scripts/                  # Dataset generator, accuracy evaluator, backup/restore verifier, GPU bootstrap
+├── scripts/                  # Dataset generator, accuracy & GPU batch benchmarks, backup/restore verifier, bootstrap
 ├── tests/                    # unit/, integration/, recovery/, load/locustfile.py
 ├── Dockerfile
 ├── Dockerfile.gpu

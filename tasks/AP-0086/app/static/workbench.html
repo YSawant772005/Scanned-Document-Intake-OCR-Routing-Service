@@ -312,18 +312,55 @@
     .b-UNCERTAIN { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
     .b-BLANK { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
 
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .tabs-left, .tabs-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .tab {
       padding: 6px 11px; border-radius: 8px; font-size: 11px; font-weight: 600;
       background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
     }
     .tab.active { background: rgba(56, 189, 248, 0.18); border-color: var(--cyan); color: var(--text); }
 
+    .compare-grid {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.9fr) 1.3fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+    .preview-pane {
+      background: #04070f;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 290px;
+      max-height: 360px;
+    }
+    .preview-frame {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      background: rgba(15, 23, 42, 0.45);
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .preview-frame img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
     pre.codebox {
       margin: 0; padding: 14px; border-radius: 12px;
       background: #04070f; border: 1px solid rgba(148, 163, 184, 0.16);
       color: #e2e8f0; font-family: Consolas, "Courier New", monospace;
-      font-size: 12px; line-height: 1.5; max-height: 300px; overflow: auto;
+      font-size: 12px; line-height: 1.5; height: 100%; min-height: 290px; max-height: 360px; overflow: auto;
       white-space: pre-wrap; word-break: break-word;
     }
 
@@ -437,6 +474,9 @@
           <label class="lbl" for="idemInput">Optional Idempotency-Key</label>
           <input type="text" id="idemInput" placeholder="leave blank for auto or test retry replay" />
 
+          <label class="lbl" for="webhookInput">Optional Webhook Callback URL (SSRF-guarded)</label>
+          <input type="text" id="webhookInput" placeholder="https://example.com/hook (completed job callback)" />
+
           <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
             <strong>Drop 1 or Multiple PDFs Here</strong>
             <span>or click to select files (max 50 MiB each · tested batch-by-batch via POST /api/v1/documents)</span>
@@ -508,12 +548,27 @@
           </div>
 
           <div class="tabs">
-            <button class="tab active" onclick="setTab('merged', this)">Extracted Text</button>
-            <button class="tab" onclick="setTab('embedded', this)">Raw Embedded (CPU)</button>
-            <button class="tab" onclick="setTab('ocr', this)">Raw OCR Output</button>
-            <button class="tab" onclick="setTab('meta', this)">Audit Metadata JSON</button>
+            <div class="tabs-left">
+              <button class="tab active" onclick="setTab('merged', this)">Extracted Text</button>
+              <button class="tab" onclick="setTab('embedded', this)">Raw Embedded (CPU)</button>
+              <button class="tab" onclick="setTab('ocr', this)">Raw OCR Output</button>
+              <button class="tab" onclick="setTab('meta', this)">Audit Metadata JSON</button>
+            </div>
+            <div class="tabs-actions">
+              <button class="btn-ghost btn" id="dlTxtBtn" onclick="downloadExport('txt')" disabled>Download .txt</button>
+              <button class="btn-ghost btn" id="dlJsonBtn" onclick="downloadExport('json')" disabled>Download .json</button>
+            </div>
           </div>
-          <pre class="codebox" id="pageContentBox">Select a page card above to inspect its extracted text, routing classification, execution device, and provenance metadata.</pre>
+          <div class="compare-grid">
+            <div class="preview-pane">
+              <div class="preview-frame">
+                <img id="pagePreviewImg" alt="Rendered PDF page preview" />
+                <span class="muted" id="pagePreviewPlaceholder">Page preview appears here when a page card is selected.</span>
+              </div>
+              <div class="muted" id="pagePreviewCaption" style="margin-top:6px;">Visual source preview (PDF page PNG)</div>
+            </div>
+            <pre class="codebox" id="pageContentBox">Select a page card above to inspect its extracted text, routing classification, execution device, and provenance metadata.</pre>
+          </div>
         </section>
       </div>
     </div>
@@ -521,10 +576,13 @@
 
   <script>
     let selectedFiles = [];
+    let currentJobId = null;
     let currentJobPages = [];
     let selectedPageIndex = 0;
     let activeTab = "merged";
     let tiltEnabled = true;
+    let previewObjectUrl = null;
+    let previewSeq = 0;
 
     const stageCard = document.getElementById("stageCard");
     const stage3D = document.getElementById("stage3D");
@@ -673,13 +731,15 @@
         setPipelineVisual("uploading");
         const reprocess = document.getElementById("reprocessToggle").checked;
         const idem = document.getElementById("idemInput").value.trim();
+        const webhook = document.getElementById("webhookInput").value.trim();
         const form = new FormData();
         form.append("file", f);
 
         const headers = authHeaders();
         if (idem && files.length === 1) headers["Idempotency-Key"] = idem;
 
-        const url = `/api/v1/documents?reprocess=${reprocess}`;
+        let url = `/api/v1/documents?reprocess=${reprocess}`;
+        if (webhook) url += `&webhook_url=${encodeURIComponent(webhook)}`;
         const t0 = performance.now();
         const res = await fetch(url, { method: "POST", headers, body: form });
         const dt = Math.round(performance.now() - t0);
@@ -737,8 +797,11 @@
         return;
       }
 
+      currentJobId = jobId;
       currentJobPages = data.pages || [];
       selectedPageIndex = 0;
+      document.getElementById("dlTxtBtn").disabled = !currentJobPages.length;
+      document.getElementById("dlJsonBtn").disabled = !currentJobPages.length;
 
       // Calculate real observed efficiency metrics
       const counts = { DIGITAL: 0, SCANNED: 0, UNCERTAIN: 0, BLANK: 0 };
@@ -841,6 +904,67 @@
       } else {
         box.textContent = JSON.stringify(p, null, 2);
       }
+
+      loadPagePreview(currentJobId, p);
+    }
+
+    async function loadPagePreview(jobId, pageObj) {
+      const imgEl = document.getElementById("pagePreviewImg");
+      const phEl = document.getElementById("pagePreviewPlaceholder");
+      const capEl = document.getElementById("pagePreviewCaption");
+      if (!jobId || !pageObj) {
+        imgEl.style.display = "none";
+        phEl.style.display = "inline";
+        phEl.textContent = "Page preview appears here when a page card is selected.";
+        return;
+      }
+      const reqId = ++previewSeq;
+      imgEl.style.display = "none";
+      phEl.style.display = "inline";
+      phEl.textContent = `Rendering page ${pageObj.page_number}...`;
+      capEl.textContent = `Page ${pageObj.page_number} · ${pageObj.classification} · ${pageObj.extraction_method || pageObj.status}`;
+      try {
+        const res = await fetch(`/api/v1/jobs/${jobId}/pages/${pageObj.page_number}/preview?dpi=150`, {
+          headers: authHeaders(),
+        });
+        if (reqId !== previewSeq) return;
+        if (!res.ok) {
+          phEl.textContent = `Preview unavailable (HTTP ${res.status})`;
+          return;
+        }
+        const blob = await res.blob();
+        if (reqId !== previewSeq) return;
+        if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = URL.createObjectURL(blob);
+        imgEl.src = previewObjectUrl;
+        imgEl.style.display = "block";
+        phEl.style.display = "none";
+      } catch {
+        if (reqId === previewSeq) phEl.textContent = "Preview load failed.";
+      }
+    }
+
+    async function downloadExport(format) {
+      if (!currentJobId) return;
+      const res = await fetch(`/api/v1/jobs/${currentJobId}/export?format=${format}&include_partial=true`, {
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        document.getElementById("apiTraceBox").textContent = `Export (${format}) failed: HTTP ${res.status}`;
+        return;
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get("content-disposition") || "";
+      const match = cd.match(/filename="([^"]+)"/);
+      const fname = match ? match[1] : `job_${currentJobId.slice(0, 8)}.${format}`;
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     }
 
     async function refreshJobsList() {

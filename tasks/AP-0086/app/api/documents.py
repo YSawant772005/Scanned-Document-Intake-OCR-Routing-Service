@@ -21,7 +21,13 @@ from app.api.deps import (
     get_outbox_service,
     get_storage,
 )
-from app.core.config import QUEUE_INSPECT, TASK_INSPECT_DOCUMENT, Settings
+from app.core.config import (
+    QUEUE_INSPECT,
+    QUEUE_MAINTENANCE,
+    TASK_DELIVER_WEBHOOK,
+    TASK_INSPECT_DOCUMENT,
+    Settings,
+)
 from app.core.exceptions import (
     ConflictError,
     PayloadTooLargeError,
@@ -36,6 +42,7 @@ from app.database.session import get_async_session
 from app.schemas.documents import DocumentUploadResponse
 from app.services.admission import AdmissionController, adjust_backlog_counts
 from app.services.outbox import OutboxService
+from app.services.webhook import validate_webhook_url
 from app.storage import StorageBackend
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
@@ -246,6 +253,7 @@ async def upload_document(
     tenant_id: str = Depends(get_current_tenant),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     reprocess: bool = Query(default=False),
+    webhook_url: str | None = Query(default=None),
     admission: AdmissionController = Depends(get_admission_controller),
     storage: StorageBackend = Depends(get_storage),
     outbox: OutboxService = Depends(get_outbox_service),
@@ -260,6 +268,12 @@ async def upload_document(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Idempotency-Key must be <= 128 characters",
             )
+
+    validated_webhook_url: str | None = None
+    if webhook_url is not None and webhook_url.strip():
+        validated_webhook_url = await asyncio.to_thread(
+            validate_webhook_url, webhook_url, settings
+        )
 
     raw_cl = request.headers.get("content-length")
     content_length: int | None = None
@@ -284,6 +298,7 @@ async def upload_document(
     response_payload: DocumentUploadResponse | None = None
     new_job_id: UUID | None = None
     new_task_id: str | None = None
+    webhook_task_info: tuple[str, str, str, list[str]] | None = None
 
     try:
         try:
@@ -435,11 +450,36 @@ async def upload_document(
                                     failed_pages=canon_job.failed_pages,
                                     started_at=canon_job.started_at,
                                     completed_at=now,
+                                    webhook_url=validated_webhook_url,
+                                    webhook_status="PENDING" if validated_webhook_url else None,
                                     retention_expiry=now
                                     + timedelta(days=settings.RETENTION_EXTRACTED_TEXT_DAYS),
                                 )
                             )
                             await session.flush()
+
+                            if validated_webhook_url is not None:
+                                wh_task_id = f"webhook:{cloned_job_id}"
+                                session.add(
+                                    OutboxEvent(
+                                        deterministic_task_id=wh_task_id,
+                                        aggregate_id=cloned_job_id,
+                                        event_type="JOB_WEBHOOK_REQUESTED",
+                                        payload={
+                                            "task_name": TASK_DELIVER_WEBHOOK,
+                                            "queue": QUEUE_MAINTENANCE,
+                                            "args": [str(cloned_job_id)],
+                                            "job_id": str(cloned_job_id),
+                                        },
+                                        status="PENDING",
+                                    )
+                                )
+                                webhook_task_info = (
+                                    wh_task_id,
+                                    TASK_DELIVER_WEBHOOK,
+                                    QUEUE_MAINTENANCE,
+                                    [str(cloned_job_id)],
+                                )
 
                             canon_pages_res = await session.execute(
                                 select(Page)
@@ -493,6 +533,8 @@ async def upload_document(
                                     idempotency_key=idempotency_key,
                                     status="WAITING_DEDUP",
                                     parent_job_id=canon_job.job_id,
+                                    webhook_url=validated_webhook_url,
+                                    webhook_status="PENDING" if validated_webhook_url else None,
                                     retention_expiry=now
                                     + timedelta(days=settings.RETENTION_EXTRACTED_TEXT_DAYS),
                                 )
@@ -533,6 +575,8 @@ async def upload_document(
                         tenant_id=tenant_id,
                         idempotency_key=idempotency_key,
                         status="PENDING",
+                        webhook_url=validated_webhook_url,
+                        webhook_status="PENDING" if validated_webhook_url else None,
                         retention_expiry=now
                         + timedelta(days=settings.RETENTION_EXTRACTED_TEXT_DAYS),
                     )
@@ -575,6 +619,22 @@ async def upload_document(
             raise conflict_error
 
         # Step 5: Best-effort immediate outbox publish + backlog counter update
+        if webhook_task_info is not None:
+            wh_tid, wh_tname, wh_queue, wh_args = webhook_task_info
+            wh_pub = await asyncio.to_thread(
+                outbox.publish_event, wh_tid, wh_tname, wh_queue, wh_args
+            )
+            if wh_pub:
+                try:
+                    async with session.begin():
+                        await session.execute(
+                            update(OutboxEvent)
+                            .where(OutboxEvent.deterministic_task_id == wh_tid)
+                            .values(status="PUBLISHED", published_at=datetime.now(UTC))
+                        )
+                except Exception as exc:
+                    logger.warning("Failed marking webhook outbox %s PUBLISHED: %s", wh_tid, exc)
+
         if new_job_id is not None and new_task_id is not None:
             published = await asyncio.to_thread(
                 outbox.publish_event,
