@@ -55,6 +55,8 @@ Back-office document pipelines receive PDFs of mixed quality—some purely digit
 
 ## Verified Benchmarks & Live UI Showcase
 
+> 🎥 **Architecture Walkthrough Video (77s, 1080p with Narration & Captions):** [Download / Watch `AP-0086_LinkedIn_Showcase.mp4`](tasks/AP-0086/docs/assets/AP-0086_LinkedIn_Showcase.mp4) · [LinkedIn Showcase Post](tasks/AP-0086/docs/linkedin_post.md)
+
 <p align="center">
   <img src="tasks/AP-0086/docs/assets/workbench_3d.png" alt="AP-0086 Interactive 3D Testing & Extraction Workbench" width="100%" />
 </p>

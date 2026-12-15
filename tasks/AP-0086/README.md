@@ -32,6 +32,8 @@ The service ingests PDF uploads via multi-replica FastAPI instances behind Nginx
 
 ## Verified Benchmarks & Live API Showcase
 
+> 🎥 **Architecture Walkthrough Video (77s, 1080p with Narration & Captions):** [Download / Watch `AP-0086_LinkedIn_Showcase.mp4`](docs/assets/AP-0086_LinkedIn_Showcase.mp4) · [LinkedIn Showcase Post](docs/linkedin_post.md)
+
 <p align="center">
   <img src="docs/assets/workbench_3d.png" alt="AP-0086 Interactive 3D Testing & Extraction Workbench" width="100%" />
 </p>
