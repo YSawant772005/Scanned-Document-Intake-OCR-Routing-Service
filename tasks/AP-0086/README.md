@@ -30,9 +30,15 @@ The service ingests PDF uploads via multi-replica FastAPI instances behind Nginx
 
 ---
 
-## Verified Benchmarks & Live API Showcase
+## Architecture Walkthrough Video & Live API Showcase
 
-> 🎥 **Architecture Walkthrough Video (77s, 1080p with Narration & Captions):** [Download / Watch `AP-0086_LinkedIn_Showcase.mp4`](docs/assets/AP-0086_LinkedIn_Showcase.mp4) · [LinkedIn Showcase Post](docs/linkedin_post.md)
+<p align="center">
+  <a href="https://github.com/YSawant772005/Scanned-Document-Intake-OCR-Routing-Service/raw/main/tasks/AP-0086/docs/assets/AP-0086_LinkedIn_Showcase.mp4">
+    <img src="docs/assets/AP-0086_Showcase_Preview.gif" alt="AP-0086 Remotion Walkthrough Video Preview (Click to Watch 1080p MP4 with Audio)" width="100%" />
+  </a>
+  <br/>
+  <sub><b>▶ Click above to play the full 77s 1080p Remotion walkthrough with narration & captions</b> · <a href="docs/assets/AP-0086_LinkedIn_Showcase.mp4">View MP4 in Repo</a> · <a href="docs/linkedin_post.md">Read Project Summary Post</a></sub>
+</p>
 
 <p align="center">
   <img src="docs/assets/workbench_3d.png" alt="AP-0086 Interactive 3D Testing & Extraction Workbench" width="100%" />

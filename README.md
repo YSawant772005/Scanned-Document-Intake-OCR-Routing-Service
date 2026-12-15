@@ -53,9 +53,15 @@ Back-office document pipelines receive PDFs of mixed quality—some purely digit
 
 ---
 
-## Verified Benchmarks & Live UI Showcase
+## Architecture Walkthrough Video & Live UI Showcase
 
-> 🎥 **Architecture Walkthrough Video (77s, 1080p with Narration & Captions):** [Download / Watch `AP-0086_LinkedIn_Showcase.mp4`](tasks/AP-0086/docs/assets/AP-0086_LinkedIn_Showcase.mp4) · [LinkedIn Showcase Post](tasks/AP-0086/docs/linkedin_post.md)
+<p align="center">
+  <a href="https://github.com/YSawant772005/Scanned-Document-Intake-OCR-Routing-Service/raw/main/tasks/AP-0086/docs/assets/AP-0086_LinkedIn_Showcase.mp4">
+    <img src="tasks/AP-0086/docs/assets/AP-0086_Showcase_Preview.gif" alt="AP-0086 Remotion Walkthrough Video Preview (Click to Watch 1080p MP4 with Audio)" width="100%" />
+  </a>
+  <br/>
+  <sub><b>▶ Click above to play the full 77s 1080p Remotion walkthrough with narration & captions</b> · <a href="tasks/AP-0086/docs/assets/AP-0086_LinkedIn_Showcase.mp4">View MP4 in Repo</a> · <a href="tasks/AP-0086/docs/linkedin_post.md">Read Project Summary Post</a></sub>
+</p>
 
 <p align="center">
   <img src="tasks/AP-0086/docs/assets/workbench_3d.png" alt="AP-0086 Interactive 3D Testing & Extraction Workbench" width="100%" />
